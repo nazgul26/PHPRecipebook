@@ -84,17 +84,6 @@ if (isset($recipe->reviews)) {
         <?= $this->Form->postLink('<i class="bi bi-cart-plus"></i> ' . __('Add to shopping list'), array('controller' => 'shoppingLists', 'action' => 'addRecipe', 0, $recipeId, $servings), ['escape' => false, 'class' => 'btn btn-outline-primary btn-sm']) ?>
         <?php endif;?>
         <a href="#" onclick="window.print(); return false;" class="btn btn-outline-primary btn-sm"><i class="bi bi-printer"></i> <?= __('Print') ?></a>
-        <?php if ($loggedIn) :?>
-        <div class="dropdown d-inline-block">
-            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-three-dots"></i> <?= __('More') ?>
-            </button>
-            <ul class="dropdown-menu">
-                <li><?= $this->Html->link('<i class="bi bi-download me-1"></i>' . __('Import'), ['controller' => 'import', 'action' => 'index'], ['escape' => false, 'class' => 'dropdown-item ajaxLink']) ?></li>
-                <li><?= $this->Html->link('<i class="bi bi-upload me-1"></i>' . __('Export'), ['controller' => 'export', 'action' => 'edit'], ['escape' => false, 'class' => 'dropdown-item ajaxLink']) ?></li>
-            </ul>
-        </div>
-        <?php endif;?>
     </div>
 
     <div class="row">

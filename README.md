@@ -1,20 +1,26 @@
-# PHPRecipebook 6.x
----
+# PHPRecipebook
 
-PHPRecipeBook is a cookbook and meal planning software.
+PHPRecipebook is a free, self-hosted cookbook and meal planner for households and other groups who cook together. Keep all your recipes in one place, plan the week's meals, and turn the plan into a shopping list sorted by the aisles of your store.
 
-Demo Videos:
+It runs in the browser on phones, tablets and computers. You host it yourself, so your recipes stay on your own server.
+
+## Features
+
+* **Recipes**: store ingredients, directions, photos, sources and related recipes. Organize them with tags, courses and other categories, find them by the ingredients they use, and scale them to the number of servings you need.
+* **Meal planner**: plan breakfast, lunch, dinner and dessert on a weekly calendar, and repeat a meal over several days.
+* **Shopping lists**: add recipes, single items or a whole week of meals. Ingredients are combined into one list, in the order you walk through your store.
+* **Dinner reminders**: get an optional email about what is planned for tomorrow.
+* **Multiple users**: everyone has their own account, meal plans and shopping lists. Recipes can be shared or kept private, and reviewed by others.
+* **Restaurants**: keep a list of your favorite places for the nights you don't cook.
+* **Translations**: the interface is available in 17 languages.
+
+Built with CakePHP 5 and Bootstrap 5. Runs on PHP 8.4.1 or newer with MySQL or PostgreSQL.
+
+## Demo Videos
+
 * <a href="https://youtu.be/xNUBANz2aVI">Adding A Recipe</a>
 * <a href="https://youtu.be/xZZJI407aSs">Meal Planning</a>
 * <a href="https://youtu.be/zWtfNrYJJRk">Shopping</a>
-
-Features:
-* Recipe edit/create/view.
-* Meal Planner
-* Restaurant List
-* Shopping Lists
-* Multi-User Support
-* Built using CakePHP v5
 
 ### Currently Supported Languages / Translation Code
 * Chinese - zh
