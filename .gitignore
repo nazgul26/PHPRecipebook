@@ -54,3 +54,4 @@ yarn-debug.log
 yarn-error.log
 # Claude
 .claude/*
+CLAUDE.local.md
