@@ -10,12 +10,30 @@ $baseUrl = Router::url('/');
 
         var recipeInput = document.getElementById('recipeAutocomplete');
         if (recipeInput) {
+            // Only recipe_id is saved, so it must always match the text in the box
+            var recipeIdInput = recipeInput.form.querySelector('input[name="recipe_id"]');
+            var requireRecipe = function() {
+                recipeInput.setCustomValidity(
+                    recipeIdInput.value ? '' : <?= json_encode(__('Choose a recipe from the list.'), JSON_HEX_TAG) ?>
+                );
+            };
+            requireRecipe();
+            recipeInput.addEventListener('input', function() {
+                recipeIdInput.value = '';
+                requireRecipe();
+            });
+
             initVanillaAutocomplete(recipeInput, {
                 source: "<?= $baseUrl ?>Recipes/autoCompleteSearch",
                 minLength: 1,
                 autoFocus: true,
                 select: function(event, ui) {
-                    document.querySelector('input[name="recipe_id"]').value = ui.item.id;
+                    recipeIdInput.value = ui.item.id;
+                    requireRecipe();
+                    if (!ui.item.id) {
+                        recipeInput.value = '';
+                        return false;
+                    }
                     document.querySelector('input[name="servings"]').value = ui.item.servings;
                     var info = document.getElementById('recipeServingInfo');
                     if (info) {
@@ -77,7 +95,7 @@ $baseUrl = Router::url('/');
     echo $this->Form->control('meal_name_id');
     echo $this->Form->control('mealday', ['default' => $mealPlan->mealday]);
     echo $this->Form->control('servings');
-    echo $this->Form->control('days', array('default' => 1, 'type' => 'number'));
+    echo $this->Form->control('days', array('default' => 1, 'type' => 'number', 'min' => 1));
     echo $this->Form->control('skip', ['label' => __('Every other day'), 'type' => 'checkbox', 'default' => true]);
 ?>
     <?php if (isset($mealPlan->recipe->id)):?>
