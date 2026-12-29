@@ -68,7 +68,7 @@ $baseUrl = Router::url('/');
            class="form-control"
            id="recipeAutocomplete"
            placeholder="<?= __('Enter Recipe Name') ?>"
-           value="<?= (isset($mealPlan->recipe->name) ? $mealPlan->recipe->name : "") ?>"/>
+           value="<?= h($mealPlan->recipe->name ?? ($mealPlan->recipe_id && $this->getRequest()->is('get') ? __('(private recipe)') : '')) ?>"/>
     <div id="recipeServingInfo" class="form-text" style="display: none;"></div>
 </div>
 

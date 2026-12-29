@@ -81,7 +81,8 @@ Pages load as HTML fragments into `#content`:
 - After a modal save, the controller passes `['params' => ['event' => 'saved.course']]` to Flash
   success. The flash element fires that DOM event; the index page listens, closes the modal and reloads.
 - Wrap inline template scripts in `onAppReady(function() { ... })`.
-- Existing helpers: `showToast`, `initVanillaAutocomplete`, `createStarRating`, `fractionConvert`.
+- Existing helpers: `ajaxGet`, `ajaxPost` (sends the CSRF token), `showToast`, `initVanillaAutocomplete`,
+  `createStarRating`, `fractionConvert`.
 
 ### Permissions
 `AppController::startupProcess` calls `isAuthorized($user)` for every logged-in request and returns a 403
@@ -89,6 +90,15 @@ if it is false. The base method limits lookup tables to admins; controllers over
 rules (`ownsOrEdits`, `OwnedByUserTrait`). New actions that take a record id must be added there.
 - An id that arrives in form data is not covered by `isAuthorized`; check it in the action.
 - `user`, `user_id` and `access_level` are not mass assignable. Set them in the controller.
+- Private recipes are visible to their owner, editors and admins only. Query recipes with
+  `find('visibleTo', ...$this->viewer())`; for a loaded recipe use `denyIfHidden` or `Recipe::isVisibleTo`.
+  Check posted recipe ids with `denyHiddenRecipes`.
+- A planned, listed or related recipe that later became private loads as `null` (`visibleRecipes()`). Show
+  `__('(private recipe)')` and leave it out of totals and emails.
+- Actions that change data must call `allowMethod(['post', 'delete'])`. Link to them with `Form->postLink`
+  (inside another form add `'block' => true` and `fetch('postLink')` after it), or call `ajaxPost` in scripts.
+- The session holds only the user id (`AuthUserId`). The user is reloaded on every request, so role changes
+  and deleted accounts take effect at once.
 - Passwords are hashed by `User::_setPassword`; assign the plain value and never hash it first.
 - Pass `associated` to `patchEntity`, and use `dropForeignIds` for posted child rows.
 
@@ -119,4 +129,8 @@ Remove items when fixed. Found by reading the code unless marked verified.
       true), so users without one get errors.
 - [ ] `combineIngredients` divides by `serving_size`, which can be empty.
 - [ ] `MealMasterComponent` (recipe import) is not used anywhere.
+- [ ] Low priority: `locked` is only checked at login, so a locked user stays logged in until their session
+      ends.
+- [ ] Recipe images in `webroot/files/` are served directly, so anyone with the URL can open one, even for a
+      private recipe.
 - [ ] Add tests for recipes, meal plans and shopping lists; set up phpstan.

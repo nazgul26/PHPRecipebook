@@ -32,13 +32,25 @@ class PagesControllerTest extends TestCase
     use IntegrationTestTrait;
 
     /**
-     * Log in without needing a database record
+     * Log in as a user that only exists for these tests
      *
      * @return void
      */
     private function login(): void
     {
-        $this->session(['Auth' => new User(['id' => 1, 'access_level' => 30], ['guard' => false])]);
+        // The logged in user is loaded from the database on every request
+        $users = $this->fetchTable('Users');
+        $users->deleteAll(['id' => 1]);
+        $user = new User(['id' => 1, 'username' => 'pages', 'password' => 'x', 'name' => 'Pages', 'access_level' => 30,
+            'language' => 'eng', 'country' => 'us', 'email' => 'pages@example.com'], ['guard' => false]);
+        $users->saveOrFail($user, ['validate' => false]);
+        $this->session(['AuthUserId' => 1]);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->fetchTable('Users')->deleteAll(['id' => 1]);
+        parent::tearDown();
     }
 
     /**

@@ -20,12 +20,13 @@ class RecipeLinkBoxController extends AppController
         //TODO: make this a setting to filter out mine (probably remember last login to get ID)
         //$userFilter = array('Recipe.user_id' => $this->Authentication->getIdentity()?->get('id'));
         $userFilter = array();
+        $visibleRecipes = fn() => $recipesTable->find('visibleTo', ...$this->viewer());
 
         $this->viewBuilder()->setLayout('ajax');
         $baseTypesList = $this->fetchTable('BaseTypes')->find('list')->orderBy(['name' => 'ASC']);
         $baseTypes = [];
         foreach ($baseTypesList as $baseId => $baseValue) {
-            $count = $recipesTable->find()->where(array_merge($userFilter, ['Recipes.base_type_id' => $baseId]))->count();
+            $count = $visibleRecipes()->where(array_merge($userFilter, ['Recipes.base_type_id' => $baseId]))->count();
             $baseTypes[$baseValue]["count"] = $count;
             $baseTypes[$baseValue]["id"] = $baseId;
         }
@@ -34,7 +35,7 @@ class RecipeLinkBoxController extends AppController
         $coursesList = $this->fetchTable('Courses')->find('list')->orderBy(['name' => 'ASC']);
         $courses = [];
         foreach ($coursesList as $courseId => $courseValue) {
-            $count = $recipesTable->find()->where(array_merge($userFilter, ['Recipes.course_id' => $courseId]))->count();
+            $count = $visibleRecipes()->where(array_merge($userFilter, ['Recipes.course_id' => $courseId]))->count();
             $courses[$courseValue]["count"] = $count;
             $courses[$courseValue]["id"] = $courseId;
         }
@@ -43,7 +44,7 @@ class RecipeLinkBoxController extends AppController
         $prepMethodsList = $this->fetchTable('PreparationMethods')->find('list')->orderBy(['name' => 'ASC']);
         $prepMethods = [];
         foreach ($prepMethodsList as $prepId => $prepValue) {
-            $count = $recipesTable->find()->where(array_merge($userFilter, ['Recipes.preparation_method_id' => $prepId]))->count();
+            $count = $visibleRecipes()->where(array_merge($userFilter, ['Recipes.preparation_method_id' => $prepId]))->count();
             $prepMethods[$prepValue]["count"] = $count;
             $prepMethods[$prepValue]["id"] = $prepId;
         }

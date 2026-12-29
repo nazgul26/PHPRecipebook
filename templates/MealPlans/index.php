@@ -14,7 +14,7 @@
 </script>
 <h2><?= __('Meal Plan - Weekly') ?></h2>
 <div class="actions-bar">
-    <?= $this->Html->link('<i class="bi bi-cart-plus"></i> ' . __('Add to Shopping List'), array('action' => 'addToShoppingList', $date), array('escape' => false, 'class' => 'btn btn-primary btn-sm ajaxLink')) ?>
+    <?= $this->Form->postLink('<i class="bi bi-cart-plus"></i> ' . __('Add to Shopping List'), array('action' => 'addToShoppingList', $date), array('escape' => false, 'class' => 'btn btn-primary btn-sm')) ?>
 </div>
 <div class="mealPlans index">
     <div class="d-flex align-items-center gap-3 mb-3">
@@ -54,7 +54,7 @@
         if (isset($mealList[$dateIndex])) {
             foreach ($mealList[$dateIndex] as $meal) {
                 $mealPlanId = $meal->id;
-                $mealName = $meal->recipe->name;
+                $mealName = $meal->recipe->name ?? __('(private recipe)');
                 echo "<div class='mealType mealType" . $meal->meal_name->id . "'>";
                 echo $this->Form->postLink('<i class="bi bi-x-circle"></i>', array('action' => 'delete', $mealPlanId), ['escape' => false, 'confirm' => __('Are you sure you want to delete meal "%s"?', $mealName), 'style' => 'float:left; margin-right: 4px;']);
                 echo $this->Html->link($mealName, array('action' => 'edit', $mealPlanId, $dateIndex),

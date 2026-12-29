@@ -5,6 +5,7 @@ namespace App\Controller;
 
 use App\Controller\AppController;
 use Cake\Event\EventInterface;
+use Cake\Http\Exception\NotFoundException;
 
 class ShoppingListsController extends AppController
 {
@@ -52,6 +53,7 @@ class ShoppingListsController extends AppController
             foreach (['shopping_list_recipes', 'shopping_list_ingredients'] as $field) {
                 $data = $this->dropForeignIds($data, $field, $list->get($field));
             }
+            $this->denyHiddenRecipes($data['shopping_list_recipes'] ?? [], $list->shopping_list_recipes);
             $list = $this->ShoppingLists->patchEntity($list, $data, [
                 'associated' => ['ShoppingListRecipes', 'ShoppingListIngredients'],
             ]);
@@ -63,7 +65,7 @@ class ShoppingListsController extends AppController
             }
         } else {
             $userId = $this->Authentication->getIdentity()?->get('id');
-            $shoppingList = $this->ShoppingLists->getList($userId, $id);
+            $shoppingList = $this->ShoppingLists->getList($userId, $id, $this->isEditor);
         }
         $units = $this->fetchTable('Units')->find('list');
         $this->set(compact('units', 'shoppingList'));
@@ -71,6 +73,7 @@ class ShoppingListsController extends AppController
 
     public function deleteRecipe($listId, $recipeId)
     {
+        $this->request->allowMethod(['post', 'delete']);
         $this->ShoppingLists->ShoppingListRecipes->recursive = 0;
         $item = $this->ShoppingLists->ShoppingListRecipes->getIdToDelete($listId, $recipeId, $this->Authentication->getIdentity()?->get('id'));
         if (isset($item)) {
@@ -87,6 +90,7 @@ class ShoppingListsController extends AppController
 
     public function deleteIngredient($listId, $itemId)
     {
+        $this->request->allowMethod(['post', 'delete']);
         $this->ShoppingLists->ShoppingListIngredients->recursive = 0;
         $item = $this->ShoppingLists->ShoppingListIngredients->getIdToDelete($listId, $itemId, $this->Authentication->getIdentity()?->get('id'));
         if (isset($item)) {
@@ -103,10 +107,12 @@ class ShoppingListsController extends AppController
 
     public function addRecipe($listId = null, $recipeId = null, $servings = 1)
     {
+        $this->request->allowMethod(['post', 'delete']);
         $recipesTable = $this->fetchTable('Recipes');
-        if ($listId == null || $recipeId == null || !$recipesTable->exists($recipeId)) {
+        if ($listId == null || $recipeId == null || !$recipesTable->exists(['id' => $recipeId])) {
             throw new NotFoundException(__('Invalid recipe'));
         }
+        $this->denyHiddenRecipes([['recipe_id' => $recipeId]]);
 
         $userId = $this->Authentication->getIdentity()?->get('id');
 
@@ -139,9 +145,10 @@ class ShoppingListsController extends AppController
 
     public function addIngredient($listId = null, $ingredientId = null)
     {
+        $this->request->allowMethod(['post', 'delete']);
         $ingredientsTable = $this->fetchTable('Ingredients');
 
-        if ($ingredientId == null || $listId == null || !$ingredientsTable->exists($ingredientId)) {
+        if ($ingredientId == null || $listId == null || !$ingredientsTable->exists(['id' => $ingredientId])) {
             throw new NotFoundException(__('Invalid ingredient'));
         }
 
@@ -226,6 +233,7 @@ class ShoppingListsController extends AppController
 
     public function clear()
     {
+        $this->request->allowMethod(['post', 'delete']);
         $this->ShoppingLists->clearList($this->Authentication->getIdentity()?->get('id'));
         $this->Flash->success(__('Shopping done! List cleared.'));
         return $this->redirect(array('action' => 'index'));
@@ -235,7 +243,11 @@ class ShoppingListsController extends AppController
     {
         $locationsTable = $this->fetchTable('Locations');
 
-        $ingredientQuery = $this->ShoppingLists->getAllIngredients($listId, $this->Authentication->getIdentity()?->get('id'));
+        $ingredientQuery = $this->ShoppingLists->getAllIngredients(
+            $listId,
+            $this->Authentication->getIdentity()?->get('id'),
+            $this->isEditor,
+        );
         $ingredients = $this->ShoppingLists->combineIngredients($ingredientQuery);
         $ingredients = $locationsTable->orderShoppingListByLocation($ingredients);
         return $ingredients;

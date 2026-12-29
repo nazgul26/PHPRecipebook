@@ -87,25 +87,18 @@
 	</thead>
 	<tbody>
 	<?php foreach ($recipes as $recipe): ?>
-        <?php
-            $canViewRecipe = !(isset($recipe->private) && $recipe->private == 'true' && $loggedInuserId != $recipe->user->id && !$isEditor);
-        ?>
 	<tr>
             <?php if ($loggedIn) { ?>
             <td class="actions">
-                <?php if (!$canViewRecipe) {
-                    echo __('(private)');
-                } else {
-                    echo $this->Html->link(__('View'), array('action' => 'view', $recipe->id), array('class' => 'ajaxLink'));
-                }
-                if ($loggedIn  && ($isAdmin || $loggedInuserId == $recipe->user->id)):?>
+                <?= $this->Html->link(__('View'), array('action' => 'view', $recipe->id), array('class' => 'ajaxLink')) ?>
+                <?php if ($isAdmin || $loggedInuserId == $recipe->user_id):?>
                     <?= $this->Html->link(__('Edit'), array('action' => 'edit', $recipe->id), array('class' => 'ajaxLink')) ?>
                     <?= $this->Form->postLink(__('Delete'), array('action' => 'delete', $recipe->id), ['confirm' => __('Are you sure you want to delete {0}?', $recipe->name)]) ?>
                 <?php endif;?>
             </td>
             <?php } ?>
             <td>
-                <?php if (!$loggedIn && $canViewRecipe) {
+                <?php if (!$loggedIn) {
                     echo $this->Html->link(h($recipe->name), ['action' => 'view', $recipe->id], ['class' => 'ajaxLink', 'escape' => false]);
                 } else {
                     echo h($recipe->name);

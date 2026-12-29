@@ -106,6 +106,12 @@ class SendDinnerRemindersCommand extends Command
                 continue;
             }
 
+            // The owner may have made the recipe private after it was planned
+            if (!$mealPlan->recipe->isVisibleTo($user->id, $this->fetchTable('Users')->isEditor($user))) {
+                $io->verbose("Skipping a private recipe for {$user->name}");
+                continue;
+            }
+
             $userId = $user->id;
             if (!isset($userRecipes[$userId])) {
                 $userRecipes[$userId] = [

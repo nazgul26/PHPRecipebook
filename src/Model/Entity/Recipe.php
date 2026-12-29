@@ -94,4 +94,18 @@ class Recipe extends Entity
         'tags' => true,
         'tags_list' => true,
     ];
+
+    /**
+     * The rule for private recipes: only the owner, editors and admins may see them.
+     * RecipesTable::findVisibleTo() is the same rule for queries.
+     *
+     * @param int|null $userId The viewer, null for a visitor.
+     * @param bool $isEditor Whether the viewer has editor rights.
+     * @return bool
+     */
+    public function isVisibleTo(?int $userId, bool $isEditor): bool
+    {
+        // `=== false` so that a recipe loaded without the column counts as hidden
+        return $isEditor || $this->private === false || ($userId !== null && $this->user_id === $userId);
+    }
 }
