@@ -135,7 +135,8 @@ Remove items when fixed. Found by reading the code unless marked verified.
 - [ ] `ShoppingListsTable::getList` never creates a missing default list (`isset` on a query is always
       true), so users without one get errors.
 - [ ] `combineIngredients` divides by `serving_size`, which can be empty.
-- [ ] `MealMasterComponent` (recipe import) is not used anywhere.
+- [ ] Recipe import and export are not built. Their links led to missing pages and were removed.
+      `MealMasterComponent` (parser for MealMaster files) is unused and could be a start for import.
 - [ ] Low priority: `locked` is only checked at login, so a locked user stays logged in until their session
       ends.
 - [ ] Recipe images in `webroot/files/` are served directly, so anyone with the URL can open one, even for a

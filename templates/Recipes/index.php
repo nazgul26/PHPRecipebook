@@ -45,7 +45,6 @@
         <div class="actions-bar">
             <?= $this->Html->link('<i class="bi bi-plus-circle"></i> ' . __('Add Recipe'), ['action' => 'edit'], ['escape' => false, 'class' => 'btn btn-primary btn-sm']) ?>
             <?= $this->Html->link('<i class="bi bi-search"></i> ' . __('Find By Ingredient(s)'), ['action' => 'contains'], ['escape' => false, 'class' => 'btn btn-outline-primary btn-sm ajaxLink']) ?>
-            <?= $this->Html->link('<i class="bi bi-download"></i> ' . __('Import'), ['controller' => 'import'], ['escape' => false, 'class' => 'btn btn-outline-primary btn-sm']) ?>
 
             <div class="dropdown d-inline-block">
                 <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
