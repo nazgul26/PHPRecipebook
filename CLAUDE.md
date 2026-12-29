@@ -13,7 +13,7 @@ templates with Bootstrap 5 and vanilla JS. No JS build step: front-end libraries
 - `bin/cake seeds run`: starter data. Seeds only fill empty tables (`src/Seed/StarterDataSeed.php`), so
   running it again is safe, but `--force` does not override that
 - `bin/deploy.sh`: migrations plus starter data, for installs and upgrades. The Docker files also support
-  `migrations seed`, the only seeding command in release 7.0, which they still install
+  `migrations seed`, the only seeding command in release 7.0
 - `bin/cake bake migration <Name>`: new migration
 - `bin/cake send_dinner_reminders --dry-run`: preview the nightly emails (without the flag it sends them)
 - `bin/cake cache clear_all`: after schema or config changes
@@ -30,6 +30,11 @@ Known tooling problems:
   `DATABASE_TEST_URL=sqlite:////tmp/recipebook_test.sqlite vendor/bin/phpunit`
 - GitHub runs the tests on every pull request and on `master` (`.github/workflows/ci.yml`): PHP 8.4 and 8.5
   on SQLite, PHP 8.4 on MySQL, plus a `--no-dev` install. It does not check code style.
+- Publishing a GitHub release runs `.github/workflows/release.yml`: it builds the `.tgz` (committed files plus
+  `vendor`, without development packages), attaches it, then publishes the Docker image to ghcr.io. Never
+  package a release from a working folder: `tmp/` and `config/` hold secrets.
+- For a new release, update the version in `docker/Dockerfile`, `docker/compose.yml`,
+  `docker/recipebook.env.example` and `docker/README.md` first.
 
 ## Configuration
 - `config/.env` (git-ignored, template `config/.env.example`) is loaded by `config/bootstrap.php`

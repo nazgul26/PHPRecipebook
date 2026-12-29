@@ -45,7 +45,7 @@ RUN a2enmod rewrite
 
 FROM base AS recipebook-release
 
-ARG version=7.0
+ARG version=7.2
 
 ENV RecipebookRoot=/var/www/html/
 
@@ -56,6 +56,7 @@ RUN \
  && mkdir -p ${RecipebookRoot} \
  && tar -C ${RecipebookRoot} --strip-components=1 -xzpf /tmp/phprecipebook.tar.gz \
  && rm -f /tmp/phprecipebook.tar.gz \
+    ${RecipebookRoot}/tmp/debug_kit.sqlite \
     ${RecipebookRoot}/docker/[Dd]ocker* \
     ${RecipebookRoot}/docker/compose.* \
     ${RecipebookRoot}/docker/*.env
