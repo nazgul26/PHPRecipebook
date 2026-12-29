@@ -1,8 +1,13 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
-class MealNamesSeed extends AbstractSeed
+class MealNamesSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'meal_names';
+    }
+
     public function run() : void
     {               
         $data = [

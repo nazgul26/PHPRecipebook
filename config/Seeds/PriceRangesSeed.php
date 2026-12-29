@@ -1,8 +1,13 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
-class PriceRangesSeed extends AbstractSeed
+class PriceRangesSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'price_ranges';
+    }
+
     public function run() : void
     {               
         $data = [

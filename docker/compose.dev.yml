@@ -1,6 +1,5 @@
-
-services:
-  php:
+# Used by every service that runs the application code
+x-local-source: &local-source
     user: ${UID:-1000}:${GID:-1000}
     volumes:
       - "../:/var/www/html/"
@@ -8,4 +7,10 @@ services:
     tmpfs:
       - /var/www/html/tmp:mode=750,uid=${UID:-1000},gid=${GID:-1000}
       - /var/www/html/logs:mode=750,uid=${UID:-1000},gid=${GID:-1000}
-      #
+
+services:
+  php:
+    <<: *local-source
+
+  app-seeding:
+    <<: *local-source

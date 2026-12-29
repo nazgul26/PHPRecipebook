@@ -10,8 +10,10 @@ templates with Bootstrap 5 and vanilla JS. No JS build step: front-end libraries
   to the minimum PHP version, so updates made on a newer PHP still install on the server
 - `bin/cake server`: dev server on http://localhost:8765 (Apache is the usual setup)
 - `bin/cake migrations migrate` / `bin/cake migrations status`: database schema
-- `bin/cake seeds run`: starter data. First install only; seeding again can duplicate data.
-  `bin/deploy.sh` and the Docker files still call `migrations seed`, which no longer exists
+- `bin/cake seeds run`: starter data. Seeds only fill empty tables (`src/Seed/StarterDataSeed.php`), so
+  running it again is safe, but `--force` does not override that
+- `bin/deploy.sh`: migrations plus starter data, for installs and upgrades. The Docker files also support
+  `migrations seed`, the only seeding command in release 7.0, which they still install
 - `bin/cake bake migration <Name>`: new migration
 - `bin/cake send_dinner_reminders --dry-run`: preview the nightly emails (without the flag it sends them)
 - `bin/cake cache clear_all`: after schema or config changes
@@ -116,7 +118,7 @@ rules (`ownsOrEdits`, `OwnedByUserTrait`). New actions that take a record id mus
 `templates/Recipes/edit.php` and `view.php`. `AddUseMarkdownToRecipes` is an example migration.
 
 **Add a lookup type**: copy Courses (controller, table, entity, templates, seed), then add its modal to
-`default.php`.
+`default.php`. Seeds extend `StarterDataSeed`.
 
 **Add a schema change**: always a new migration; never edit one that has shipped.
 

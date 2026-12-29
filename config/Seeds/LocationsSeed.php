@@ -1,8 +1,13 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
-class LocationsSeed extends AbstractSeed
+class LocationsSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'locations';
+    }
+
     public function run() : void
     {               
         $data = [

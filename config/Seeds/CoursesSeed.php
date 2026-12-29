@@ -1,11 +1,16 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
 /**
  * Courses seed.
  */
-class CoursesSeed extends AbstractSeed
+class CoursesSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'courses';
+    }
+
     /**
      * Run Method.
      *
