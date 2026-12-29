@@ -7,6 +7,8 @@ use Cake\Validation\Validator;
 
 class TagsTable extends Table
 {
+    use OwnedByUserTrait;
+
     /**
      * Initialize method
      *
@@ -50,11 +52,6 @@ class TagsTable extends Table
             ->maxLength('name', 64)
             ->requirePresence('name', 'create')
             ->notEmptyString('name');
-
-        $validator
-            ->integer('user_id')
-            ->requirePresence('user_id', 'create')
-            ->notEmptyString('user_id');
 
         return $validator;
     }

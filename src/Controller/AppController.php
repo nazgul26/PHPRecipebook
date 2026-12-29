@@ -18,6 +18,8 @@ namespace App\Controller;
 
 use Cake\Controller\Controller;
 use Cake\Event\EventInterface;
+use Cake\Http\Exception\ForbiddenException;
+use Psr\Http\Message\ResponseInterface;
 use function Cake\Core\env;
 
 /**
@@ -99,13 +101,38 @@ class AppController extends Controller
         $this->set('allowAccountCreation', env('ALLOW_PUBLIC_ACCOUNT_CREATION', false) == "true");
     }
 
-    public function isAuthorized($user): bool
+    /**
+     * Enforce isAuthorized() for logged in users, after the Authentication component has
+     * checked the login. Visitors only get this far on actions a controller made public
+     * with allowUnauthenticated().
+     *
+     * @return \Psr\Http\Message\ResponseInterface|null
+     */
+    public function startupProcess(): ?ResponseInterface
     {
-        $usersTable = $this->fetchTable('Users');
-        $controllerName = $this->request->getParam('controller');
+        $response = parent::startupProcess();
+        if ($response !== null) {
+            return $response;
+        }
 
-        // Check Auth for Admin only Pages.
-        if (in_array($controllerName, array(
+        $identity = $this->request->getAttribute('identity');
+        if ($identity !== null && !$this->isAuthorized($identity->getOriginalData()->toArray())) {
+            $this->denyAccess();
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the logged in user may run the current action. Override per controller for
+     * ownership rules and fall back to the parent.
+     *
+     * @param array $user The logged in user.
+     * @return bool
+     */
+    protected function isAuthorized($user): bool
+    {
+        $adminOnly = [
             'BaseTypes',
             'Courses',
             'Difficulties',
@@ -117,14 +144,68 @@ class AppController extends Controller
             'Settings',
             'Stores',
             'Units',
-            'Vendors'))) {
+            'Vendors',
+        ];
 
-            if ($usersTable->isAdmin($user)) {
-                return true;
-            }
-            $this->Flash->error(__('Not Authorized.'));
-            return false;
+        return $this->isAdmin || !in_array($this->name, $adminOnly, true);
+    }
+
+    /**
+     * Whether the user owns the record or has editor rights.
+     *
+     * @param mixed $id Record id.
+     * @param array $user The logged in user.
+     * @return bool
+     */
+    protected function ownsOrEdits(mixed $id, array $user): bool
+    {
+        return $this->isEditor || $this->fetchTable()->isOwnedBy((int)$id, (int)$user['id']);
+    }
+
+    /**
+     * @param string|null $message Reason shown to the user.
+     * @return never
+     * @throws \Cake\Http\Exception\ForbiddenException
+     */
+    protected function denyAccess(?string $message = null): never
+    {
+        $exception = new ForbiddenException($message ?? __('Not Authorized.'));
+        if ($this->request->getAttribute('identity') !== null) {
+            // Lets app.js tell "not allowed" apart from "please log in"
+            $exception->setHeader('X-Access-Denied', '1');
         }
-        return true; // expected to be overriden
+        throw $exception;
+    }
+
+    /**
+     * Remove ids from posted child rows that are not already children of the record being
+     * edited. The ORM would otherwise load those rows and move them to this record.
+     *
+     * @param array $data Request data.
+     * @param string $field Association property, for example 'ingredient_mappings'.
+     * @param iterable|null $existing Current child entities.
+     * @return array
+     */
+    protected function dropForeignIds(array $data, string $field, ?iterable $existing): array
+    {
+        if (!isset($data[$field]) || !is_array($data[$field])) {
+            unset($data[$field]);
+
+            return $data;
+        }
+
+        $ids = [];
+        foreach ($existing ?? [] as $entity) {
+            $ids[] = (string)$entity->id;
+        }
+        foreach ($data[$field] as $key => $row) {
+            if (!is_array($row)) {
+                unset($data[$field][$key]);
+            } elseif (isset($row['id']) && !in_array((string)$row['id'], $ids, true)) {
+                unset($data[$field][$key]['id']);
+            }
+        }
+
+        return $data;
     }
 }

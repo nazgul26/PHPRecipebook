@@ -67,4 +67,15 @@ class ErrorController extends AppController
     public function afterFilter(EventInterface $event)
     {
     }
+
+    /**
+     * Error pages are for everyone.
+     *
+     * @param array $user The logged in user.
+     * @return bool
+     */
+    protected function isAuthorized($user): bool
+    {
+        return true;
+    }
 }

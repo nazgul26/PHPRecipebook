@@ -77,7 +77,9 @@ if (isset($recipe->reviews)) {
 
     <div class="actions-bar">
         <?php if ($loggedIn):?>
+        <?php if ($isEditor || $loggedInuserId === $recipe->user_id) : ?>
         <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), array('action' => 'edit', $recipeId), ['escape' => false, 'class' => 'btn btn-primary btn-sm']) ?>
+        <?php endif; ?>
         <?= $this->Html->link('<i class="bi bi-chat-dots"></i> ' . __('Add Review'), array('controller'=>'reviews', 'action' => 'edit', $recipeId), ['escape' => false, 'class' => 'btn btn-outline-primary btn-sm']) ?>
         <?= $this->Html->link('<i class="bi bi-cart-plus"></i> ' . __('Add to shopping list'), array('controller' => 'shoppingLists', 'action' => 'addRecipe', 0, $recipeId, $servings), ['escape' => false, 'class' => 'btn btn-outline-primary btn-sm']) ?>
         <?php endif;?>

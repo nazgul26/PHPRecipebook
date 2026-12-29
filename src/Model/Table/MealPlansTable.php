@@ -24,6 +24,8 @@ use Cake\Validation\Validator;
  */
 class MealPlansTable extends Table
 {
+    use OwnedByUserTrait;
+
     public $DaysAbbreviated = array(
         'Sun',
         'Mon',

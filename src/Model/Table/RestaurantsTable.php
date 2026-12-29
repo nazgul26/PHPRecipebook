@@ -23,6 +23,8 @@ use Cake\Validation\Validator;
  */
 class RestaurantsTable extends Table
 {
+    use OwnedByUserTrait;
+
     /**
      * Initialize method
      *

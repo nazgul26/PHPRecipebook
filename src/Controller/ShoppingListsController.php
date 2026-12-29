@@ -22,22 +22,14 @@ class ShoppingListsController extends AppController
         $this->filterConditions = ['ShoppingLists.user_id' => $this->Authentication->getIdentity()?->get('id')];
     }
 
-    public function isAuthorized($user): bool
+    protected function isAuthorized($user): bool
     {
-        // The owner of a list can edit and delete it. Check every operation
-        $passParam = $this->request->getParam('pass');
-        if (isset($passParam[0])) {
-            $listId = (int)$passParam[0];
-            $usersTable = $this->fetchTable('Users');
-            if ($usersTable->isEditor($user) || $this->ShoppingLists->isOwnedBy($listId, $user['id'])) {
-                return true;
-            } else {
-                $this->Flash->error(__('Not List Owner or Editor'));
-                return false;
-            }
+        // Every action takes the list id first. 0 means the user's own default list.
+        $id = (int)($this->request->getParam('pass')[0] ?? 0);
+        if ($id !== 0) {
+            return $this->ownsOrEdits($id, $user);
         }
 
-        // Just in case the base controller has something to add
         return parent::isAuthorized($user);
     }
 
@@ -53,8 +45,16 @@ class ShoppingListsController extends AppController
                 'ShoppingListRecipes',
                 'ShoppingListIngredients'
             ]);
-            $list = $this->ShoppingLists->patchEntity($list, $data);
-            $list->user_id = $this->Authentication->getIdentity()?->get('id');
+            // The list id comes from the form, so isAuthorized() has not checked it
+            if ($list->user_id !== $this->Authentication->getIdentity()?->get('id')) {
+                $this->denyAccess();
+            }
+            foreach (['shopping_list_recipes', 'shopping_list_ingredients'] as $field) {
+                $data = $this->dropForeignIds($data, $field, $list->get($field));
+            }
+            $list = $this->ShoppingLists->patchEntity($list, $data, [
+                'associated' => ['ShoppingListRecipes', 'ShoppingListIngredients'],
+            ]);
             if ($this->ShoppingLists->save($list)) {
                 $this->Flash->success(__('The shopping has been saved.'));
                 return $this->redirect(['action' => 'index']);

@@ -23,19 +23,11 @@ class TagsController extends AppController
         $this->filterConditions = array('Tags.user_id' => $this->Authentication->getIdentity()?->get('id'));
     }
 
-    public function isAuthorized($user): bool
+    protected function isAuthorized($user): bool
     {
-        $action = $this->request->getParam('action');
-        $passParam = $this->request->getParam('pass');
-        if (in_array($action, array('edit', 'delete')) && isset($passParam[0])) {
-            $tagId = (int) $passParam[0];
-            $usersTable = $this->fetchTable('Users');
-            if ($usersTable->isEditor($user) || $this->Tags->isOwnedBy($tagId, $user['id'])) {
-                return true;
-            } else {
-                $this->Flash->error(__('Not Tag Owner'));
-                return false;
-            }
+        $id = $this->request->getParam('pass')[0] ?? null;
+        if ($id !== null && in_array($this->request->getParam('action'), ['edit', 'delete'], true)) {
+            return $this->ownsOrEdits($id, $user);
         }
 
         return parent::isAuthorized($user);
@@ -63,8 +55,10 @@ class TagsController extends AppController
         }
 
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $tag = $this->Tags->patchEntity($tag, $this->request->getData());
-            $tag->user_id = $this->Authentication->getIdentity()?->get('id');
+            $tag = $this->Tags->patchEntity($tag, $this->request->getData(), ['associated' => []]);
+            if ($tag->isNew()) {
+                $tag->user_id = $this->Authentication->getIdentity()?->get('id');
+            }
 
             if ($this->Tags->save($tag)) {
                 $this->Flash->success(__('The tag has been saved.'),

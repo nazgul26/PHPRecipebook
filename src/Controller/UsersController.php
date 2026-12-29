@@ -4,8 +4,9 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Controller\AppController;
-use Authentication\PasswordHasher\DefaultPasswordHasher;
+use Authentication\Authenticator\FormAuthenticator;
 use Cake\Event\EventInterface;
+use Cake\I18n\DateTime;
 use Cake\Mailer\MailerAwareTrait;
 use Cake\Utility\Security;
 use Cake\Utility\Text;
@@ -52,29 +53,23 @@ class UsersController extends AppController
         $this->set(compact('users'));
     }
 
-    public function isAuthorized($user): bool
+    protected function isAuthorized($user): bool
     {
-        $action = $this->request->getParam('action');
-        if (in_array($action, array('index', 'view', 'delete'))) {
-            if ($this->isAdmin) {
+        switch ($this->request->getParam('action')) {
+            case 'login':
+            case 'logout':
+            case 'reset':
+            case 'resetLink':
                 return true;
-            } else {
-                $this->Flash->error(__('Not Admininstrator'));
-                return false;
-            }
-        } else if ($action == "edit") {
-            $passParam = $this->request->getParam('pass');
-            if (isset($passParam[0]) &&
-                    ($this->isAdmin || $passParam[0] == $user['id'])) {
-                return true;
-            } else {
-                $this->Flash->error(__('Not allowed to edit another user.'));
-                return false;
-            }
-        }
+            case 'edit':
+                $id = $this->request->getParam('pass')[0] ?? null;
 
-        // Just in case the base controller has something to add
-        return parent::isAuthorized($user);
+                return $this->isAdmin || ($id !== null && (int)$id === (int)$user['id']);
+            case 'add':
+                return $this->isAdmin || env('ALLOW_PUBLIC_ACCOUNT_CREATION', false) == 'true';
+            default:
+                return $this->isAdmin;
+        }
     }
 
     public function login()
@@ -82,9 +77,15 @@ class UsersController extends AppController
         $result = $this->Authentication->getResult();
 
         if ($this->request->is('post')) {
-            if ($result && $result->isValid()) {
-                // Check if account is locked
+            // An existing session also counts as valid, so make sure this form's password was checked
+            $provider = $this->Authentication->getAuthenticationService()->getAuthenticationProvider();
+            $passwordOk = $result && $result->isValid() && $provider instanceof FormAuthenticator;
+            if ($passwordOk) {
                 $identity = $this->Authentication->getIdentity();
+                // Replaces any earlier login. The plugin alone keeps an existing session as it is.
+                $this->Authentication->setIdentity($identity->getOriginalData());
+
+                // Check if account is locked
                 $item = $this->Users->get($identity->get('id'));
 
                 if ($item->locked) {
@@ -107,7 +108,7 @@ class UsersController extends AppController
                 $target = $this->Authentication->getLoginRedirect() ?? ['controller' => 'Recipes', 'action' => 'index'];
                 return $this->redirect($target);
             }
-            if ($result && !$result->isValid()) {
+            if (!$passwordOk) {
                 $this->Flash->error(__('Invalid username or password, try again'));
             }
         }
@@ -128,13 +129,13 @@ class UsersController extends AppController
             if ($data['password1'] === $data['password2']) {
                 // only pass on the password to the Entity when there is a value (and it matches the confirm)
                 if (!empty($data['password2'])) {
-                    $data['password'] = (new DefaultPasswordHasher())->hash($data['password2']);
+                    $data['password'] = $data['password2']; // hashed by the User entity
                 }
 
-                $data['access_level'] = Configure::read('AuthRoles.author');
                 $data['country'] = 'us';
 
-                $user = $this->Users->patchEntity($user, $data);
+                $user = $this->Users->patchEntity($user, $data, ['associated' => []]);
+                $user->access_level = Configure::read('AuthRoles.author');
                 if ($this->Users->save($user)) {
                     $this->Flash->success(__('The account created. Login to continue.'));
 
@@ -157,13 +158,17 @@ class UsersController extends AppController
             if ($data['password1'] === $data['password2']) {
                 // only pass on the password to the Entity when there is a value (and it matches the confirm)
                 if (!empty($data['password2'])) {
-                    $data['password'] = (new DefaultPasswordHasher())->hash($data['password2']);
+                    $data['password'] = $data['password2']; // hashed by the User entity
                 }
 
-                $user = $this->Users->patchEntity($user, $data);
+                $user = $this->Users->patchEntity($user, $data, ['associated' => []]);
+                $accessLevel = (int)($data['access_level'] ?? 0);
+                if ($this->isAdmin && array_key_exists($accessLevel, Configure::read('AuthEditRoles'))) {
+                    $user->access_level = $accessLevel;
+                }
                 if ($this->Users->save($user)) {
                     $this->Flash->success(__('The user has been saved.'));
-                    return $this->redirect(['action' => 'index']);
+                    return $this->redirect($this->isAdmin ? ['action' => 'index'] : ['action' => 'edit', $user->id]);
                 }
                 $this->Flash->error(__('The user could not be saved. Please, try again.'));
             } else {
@@ -210,8 +215,7 @@ class UsersController extends AppController
         }
 
         // Check if token has expired (24 hours)
-        $resetTime = strtotime($item->reset_time);
-        if (time() - $resetTime > 86400) {
+        if ($item->reset_time === null || $item->reset_time < DateTime::now()->subDays(1)) {
             $this->Flash->error(__('This reset link has expired. Please request a new one.'));
             return $this->redirect(['action' => 'reset']);
         }
@@ -220,7 +224,7 @@ class UsersController extends AppController
             $data = $this->request->getData();
             if ($data['password1'] === $data['password2']) {
                 if (!empty($data['password2'])) {
-                    $item->password = (new DefaultPasswordHasher())->hash($data['password2']);
+                    $item->password = $data['password2']; // hashed by the User entity
                     $item->reset_token = null;
                     $item->reset_time = null;
                     $item->locked = false;

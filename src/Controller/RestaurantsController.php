@@ -16,6 +16,16 @@ class RestaurantsController extends AppController
         $this->Authentication->allowUnauthenticated(['index', 'search']);
     }
 
+    protected function isAuthorized($user): bool
+    {
+        $id = $this->request->getParam('pass')[0] ?? null;
+        if ($id !== null && in_array($this->request->getParam('action'), ['edit', 'delete'], true)) {
+            return $this->ownsOrEdits($id, $user);
+        }
+
+        return parent::isAuthorized($user);
+    }
+
     public function index()
     {
         $query = $this->Restaurants->find()
@@ -30,7 +40,11 @@ class RestaurantsController extends AppController
     {
         $restaurant = $this->Restaurants->get(['id' => $id]);
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $restaurant = $this->Restaurants->patchEntity($restaurant, $this->request->getData());
+            $restaurant = $this->Restaurants->patchEntity($restaurant, $this->request->getData(), ['associated' => []]);
+            // Only admins may hand a restaurant to another user
+            if ($this->isAdmin && $this->request->getData('user_id')) {
+                $restaurant->user_id = (int)$this->request->getData('user_id');
+            }
             if ($this->Restaurants->save($restaurant)) {
                 $this->Flash->success(__('The restaurant has been saved.'));
 

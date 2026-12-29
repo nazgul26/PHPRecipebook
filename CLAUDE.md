@@ -10,7 +10,8 @@ The README says CakePHP v4; that is out of date. Use CakePHP 5 APIs.
 - `composer install`: install dependencies
 - `bin/cake server`: dev server on http://localhost:8765 (Apache is the usual setup)
 - `bin/cake migrations migrate` / `bin/cake migrations status`: database schema
-- `bin/deploy.sh`: migrate and seed. First install only; seeding again can duplicate data
+- `bin/cake seeds run`: starter data. First install only; seeding again can duplicate data.
+  `bin/deploy.sh` and the Docker files still call `migrations seed`, which no longer exists
 - `bin/cake bake migration <Name>`: new migration
 - `bin/cake send_dinner_reminders --dry-run`: preview the nightly emails (without the flag it sends them)
 - `bin/cake cache clear_all`: after schema or config changes
@@ -22,10 +23,11 @@ Known tooling problems:
   `installed_paths`. Use the phpcs command above. The codebase has about 2,000 existing violations,
   so do not mass-fix.
 - `composer stan` needs phpstan, which is not installed.
-- Tests are leftover CakePHP skeleton tests; `PagesControllerTest` expects `templates/Pages`, which
-  does not exist. There is no coverage of app features.
-- Running phpunit migrates the `test` datasource and can drop its tables. Check that it points to
-  a separate database first.
+- `AuthorizationTest` covers permissions. The other tests are leftover CakePHP skeleton tests;
+  `PagesControllerTest` expects `templates/Pages`, which does not exist.
+- **Tests delete data.** `tests/bootstrap.php` refuses to run unless the app's connection is aliased to
+  `test`; never remove that check. Run them on SQLite, with a database file outside the project:
+  `DATABASE_TEST_URL=sqlite:////tmp/recipebook_test.sqlite vendor/bin/phpunit tests/TestCase/Controller/AuthorizationTest.php`
 - `.github/workflows/ci.yml` targets PHP 7.4-8.1 and is out of date.
 
 ## Configuration
@@ -82,6 +84,15 @@ Pages load as HTML fragments into `#content`:
 - Wrap inline template scripts in `onAppReady(function() { ... })`.
 - Existing helpers: `showToast`, `initVanillaAutocomplete`, `createStarRating`, `fractionConvert`.
 
+### Permissions
+`AppController::startupProcess` calls `isAuthorized($user)` for every logged-in request and returns a 403
+if it is false. The base method limits lookup tables to admins; controllers override it for ownership
+rules (`ownsOrEdits`, `OwnedByUserTrait`). New actions that take a record id must be added there.
+- An id that arrives in form data is not covered by `isAuthorized`; check it in the action.
+- `user`, `user_id` and `access_level` are not mass assignable. Set them in the controller.
+- Passwords are hashed by `User::_setPassword`; assign the plain value and never hash it first.
+- Pass `associated` to `patchEntity`, and use `dropForeignIds` for posted child rows.
+
 ## Conventions
 - `edit($id = null)` usually handles both add and edit.
 - Wrap user-visible text in `__()`; escape output with `h()`.
@@ -102,14 +113,11 @@ Pages load as HTML fragments into `#content`:
 
 ## Current work and known issues
 Remove items when fixed. Found by reading the code unless marked verified.
-- [ ] Passwords are hashed twice (verified in isolation): `UsersController` add/edit/resetLink hash the
-      value and `User::_setPassword` hashes it again, so the new password will not log in.
 - [ ] Many controllers throw `NotFoundException` and similar without importing them (verified), so
       users get a 500 instead of a 404.
 - [ ] `ShoppingListsTable::combineIngredient` drops a repeated ingredient when its unit differs.
 - [ ] `ShoppingListsTable::getList` never creates a missing default list (`isset` on a query is always
       true), so users without one get errors.
 - [ ] `combineIngredients` divides by `serving_size`, which can be empty.
-- [ ] `RecipesController::edit` changes the owner to whoever saves, including editors.
 - [ ] `MealMasterComponent` (recipe import) is not used anywhere.
 - [ ] Replace the skeleton tests with real ones; repair phpcs, phpstan and CI.

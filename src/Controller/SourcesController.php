@@ -9,6 +9,16 @@ class SourcesController extends AppController
 {
     // Authentication required for all actions (default behavior in CakePHP 5)
 
+    protected function isAuthorized($user): bool
+    {
+        $id = $this->request->getParam('pass')[0] ?? null;
+        if ($id !== null && in_array($this->request->getParam('action'), ['edit', 'delete'], true)) {
+            return $this->ownsOrEdits($id, $user);
+        }
+
+        return parent::isAuthorized($user);
+    }
+
     public function index()
     {
         $query = $this->Sources->find()
@@ -30,7 +40,10 @@ class SourcesController extends AppController
         }
 
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $source = $this->Sources->patchEntity($source, $this->request->getData());
+            $source = $this->Sources->patchEntity($source, $this->request->getData(), ['associated' => []]);
+            if ($source->isNew()) {
+                $source->user_id = $this->Authentication->getIdentity()?->get('id');
+            }
             if ($this->Sources->save($source)) {
                 $this->Flash->success(__('The source has been saved.'),
                 ['params' => ['event' => 'saved.source']]);

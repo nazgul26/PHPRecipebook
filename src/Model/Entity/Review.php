@@ -31,9 +31,9 @@ class Review extends Entity
         'recipe_id' => true,
         'comments' => true,
         'created' => true,
-        'user_id' => true,
+        'user_id' => false,
         'rating' => true,
         'recipe' => true,
-        'user' => true,
+        'user' => false,
     ];
 }

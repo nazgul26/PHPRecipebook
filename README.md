@@ -14,7 +14,7 @@ Features:
 * Restaurant List
 * Shopping Lists
 * Multi-User Support
-* Built using CakePHP v4
+* Built using CakePHP v5
 
 ### Currently Supported Languages / Translation Code
 * Chinese - zh
@@ -110,12 +110,14 @@ The second and very common way to run a PHP application is paying for hosting a 
 
 To start you will need to have:
     + PHP 8 (or higher) with modules:
-      php-xml (sudo apt install php-xml)
-      php-intl
-      php-mbstring
-      php-curl
-      php-zip
-      php-gd
+    * php-xml (sudo apt install php-xml)
+    * php-intl
+    * php-mbstring
+    * php-curl
+    * php-zip
+    * php-gd
+    * php-mysql
+    * php-sqlite3 (optional for debugging)
 
     + MySQL with a local db user created.
 

@@ -58,10 +58,10 @@ class Restaurant extends Entity
         'carry_out' => true,
         'dine_in' => true,
         'credit' => true,
-        'user_id' => true,
+        'user_id' => false,
         'website' => true,
         'country' => true,
         'price_range' => true,
-        'user' => true,
+        'user' => false,
     ];
 }

@@ -33,9 +33,9 @@ class MealPlan extends Entity
         'meal_name_id' => true,
         'recipe_id' => true,
         'servings' => true,
-        'user_id' => true,
+        'user_id' => false,
         'meal_name' => true,
         'recipe' => true,
-        'user' => true,
+        'user' => false,
     ];
 }
