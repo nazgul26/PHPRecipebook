@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
+use Cake\Core\Configure;
 use Cake\ORM\Entity;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
@@ -460,6 +461,8 @@ class AuthorizationTest extends TestCase
 
     public function testReviewsOfPrivateRecipeAreHidden(): void
     {
+        // The developer error page prints call arguments, the recipe included
+        Configure::write('debug', false);
         $this->insert('Reviews', ['id' => 2, 'user_id' => self::OWNER, 'recipe_id' => 2, 'comments' => 'yum', 'rating' => 5]);
         $this->loginAs(self::OWNER);
         foreach (['/reviews/index/2', '/reviews/view/2', '/reviews/edit/2'] as $url) {
