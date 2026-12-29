@@ -7,7 +7,10 @@
 <IfModule mod_rewrite.c>
     RewriteEngine on
 
-    # ## ------------- Comment out there for local dev  ---##
+    # ## ------------- HTTPS redirect (docker/Dockerfile matches "Comment out" and "END") ---##
+    # # Skipped for localhost. Comment out this block to turn it off for other hosts.
+    RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$ [NC]
+    #
     # # If we receive a forwarded http request from a proxy...
     RewriteCond %{HTTP:X-Forwarded-Proto} =http [OR]
     #
