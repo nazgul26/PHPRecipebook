@@ -176,7 +176,7 @@ From the directory that the app was extracted to.  If you get any db errors doub
 
 ### Local Development
 
-Edit the ./.htaccess file and comment out the https redirect lines.
+The HTTPS redirect in ./.htaccess skips `localhost`, `127.0.0.1` and `[::1]`, so no change is needed there. To use plain http on another host name, comment out the redirect block.
 
 ### Send Dinner Reminders Job
 

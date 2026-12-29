@@ -36,7 +36,7 @@ Known tooling problems:
 - App flags: `ALLOW_PUBLIC_ACCOUNT_CREATION`, `PRIVATE_COLLECTION` (login needed to browse recipes).
 - `config/bootstrap.php` also defines `AuthRoles` (author 30, editor 60, admin 90), `Languages` and
   `MeasurementSystems`.
-- The root `.htaccess` HTTPS redirect is commented out for local development. Do not commit that.
+- The root `.htaccess` redirects to HTTPS, except on `localhost`, `127.0.0.1` and `[::1]`.
 - `tmp/`, `logs/` and `webroot/files/` (recipe images) must be writable by the web server.
 
 ## Architecture
