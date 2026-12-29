@@ -24,7 +24,7 @@ Known tooling problems:
 - `composer cs-check` reports about 2,000 existing violations. Lint only the files you changed; do not
   mass-fix.
 - `composer stan` needs phpstan, which is not installed.
-- `AuthorizationTest` covers permissions and login. There is little coverage of other app features.
+- `AuthorizationTest` covers permissions and login, `MealPlansControllerTest` saving a meal. There is little coverage of other app features.
 - **Tests delete data.** `tests/bootstrap.php` refuses to run unless the app's connection is aliased to
   `test`; never remove that check. Run them on SQLite, with a database file outside the project:
   `DATABASE_TEST_URL=sqlite:////tmp/recipebook_test.sqlite vendor/bin/phpunit`
@@ -140,4 +140,13 @@ Remove items when fixed. Found by reading the code unless marked verified.
       ends.
 - [ ] Recipe images in `webroot/files/` are served directly, so anyone with the URL can open one, even for a
       private recipe.
+- [ ] `templates/Recipes/edit.php`: editing the text of a chosen ingredient or related recipe keeps the old id,
+      so the wrong one is saved. `templates/MealPlans/edit.php` shows the fix (clear the id on `input`).
+- [ ] Meal dialog: `scaleServingsByDays` never runs, because `MealPlanDays` and `MealPlanServings` are not the
+      real field ids (verified). Decide whether servings should be split over the days before enabling it.
+- [ ] Repeated meal days are saved one by one, so a conflict on a later day keeps the earlier ones.
+- [ ] Low priority: a URL with an oddly capitalized controller, such as `/COURSES/edit/1`, does not find its
+      table (`CoursesController.php:21`, verified) and fails instead of giving a 404.
+- [ ] Low priority: `MealPlansTable.php:94` (`$realDate`) and `ShoppingListsController.php:77` (`$recursive`)
+      create dynamic properties, which PHP has deprecated (verified in the test output).
 - [ ] Add tests for recipes, meal plans and shopping lists; set up phpstan.

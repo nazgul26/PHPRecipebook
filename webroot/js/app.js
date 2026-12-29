@@ -173,6 +173,8 @@ function ajaxPostForm(formEl, btn) {
     }
 
     var restoreBtn = setBtnLoading(btn);
+    // The form is replaced by the response, so find its modal now
+    var modalEl = formEl.closest('.modal');
 
     fetch(formEl.getAttribute('action'), {
         method: 'POST',
@@ -199,11 +201,19 @@ function ajaxPostForm(formEl, btn) {
             targetEl.innerHTML = data;
             executeScripts(targetEl);
             initAjax(targetId);
+            if (targetEl.closest('.modal')) {
+                hideModalSubmitButtons(targetEl);
+            }
         }
     })
     .catch(function(error) {
         console.error('ajaxPostForm error:', error);
         restoreBtn();
+        showToast('Could not save. Please check your connection and try again.', 'error');
+    })
+    .then(function() {
+        // Lets handleModalSave enable the Save button again, also after a rejected save
+        if (modalEl) modalEl.dispatchEvent(new CustomEvent('ajaxFormDone'));
     });
 }
 
@@ -332,7 +342,8 @@ function handleModalSave(btn) {
 
     var resetSaveBtn = setBtnLoading(btn, 'Saving\u2026');
 
-    // Reset when modal closes (success path)
+    // Reset when the request finishes, or when the modal is closed before that
+    modalEl.addEventListener('ajaxFormDone', resetSaveBtn, { once: true });
     modalEl.addEventListener('hidden.bs.modal', resetSaveBtn, { once: true });
 
     if (form) {
@@ -509,6 +520,16 @@ function initVanillaAutocomplete(inputEl, options) {
     var debounceTimer = null;
     var lastSelectedItem = null;
     var hasTyped = false;
+    var latestSearch = 0;
+
+    // The browser's own suggestions would cover the list and fill in text without selecting an item
+    inputEl.setAttribute('autocomplete', 'off');
+
+    // Drop a search that is waiting to start or still on its way
+    function cancelSearch() {
+        clearTimeout(debounceTimer);
+        latestSearch++;
+    }
 
     function createDropdown() {
         if (dropdown) return;
@@ -564,6 +585,7 @@ function initVanillaAutocomplete(inputEl, options) {
         var item = items[index];
         if (!item) return;
 
+        cancelSearch();
         lastSelectedItem = item;
         hasTyped = false;
 
@@ -581,13 +603,14 @@ function initVanillaAutocomplete(inputEl, options) {
     inputEl.addEventListener('input', function() {
         lastSelectedItem = null;
         hasTyped = true;
+        cancelSearch();
+        var search = latestSearch;
         var val = this.value;
         if (val.length < minLength) {
             destroyDropdown();
             return;
         }
 
-        clearTimeout(debounceTimer);
         debounceTimer = setTimeout(function() {
             var url = sourceUrl + (sourceUrl.indexOf('?') > -1 ? '&' : '?') + 'term=' + encodeURIComponent(val);
             fetch(url, {
@@ -595,6 +618,7 @@ function initVanillaAutocomplete(inputEl, options) {
             })
             .then(function(r) { return r.json(); })
             .then(function(data) {
+                if (search !== latestSearch) return;
                 if (data.length > 0) {
                     renderItems(data);
                 } else {
@@ -602,7 +626,7 @@ function initVanillaAutocomplete(inputEl, options) {
                 }
             })
             .catch(function() {
-                destroyDropdown();
+                if (search === latestSearch) destroyDropdown();
             });
         }, 200);
     });
@@ -629,6 +653,7 @@ function initVanillaAutocomplete(inputEl, options) {
     });
 
     inputEl.addEventListener('blur', function() {
+        cancelSearch();
         setTimeout(function() {
             if (onChange && hasTyped && lastSelectedItem === null) {
                 onChange({ target: inputEl }, { item: null });

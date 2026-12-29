@@ -7,6 +7,7 @@ use App\Controller\AppController;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\NotFoundException;
+use Cake\Utility\Hash;
 
 class MealPlansController extends AppController
 {
@@ -115,8 +116,10 @@ class MealPlansController extends AppController
         if ($this->request->is(array('post', 'put'))) {
             $requestData = $this->request->getData();
             $allSuccessful = true; // good, until it is bad.
+            $errors = [];
             // Repeated days are new entries, so they do not get the exception for an unchanged recipe
-            $isRepeated = (int)($requestData['days'] ?? 1) > 1;
+            $days = max(1, (int)($requestData['days'] ?? 1));
+            $isRepeated = $days > 1;
             $this->denyHiddenRecipes(
                 [['id' => $mealPlan->id, 'recipe_id' => $requestData['recipe_id'] ?? null]],
                 $mealPlan->isNew() || $isRepeated ? [] : [$mealPlan],
@@ -130,13 +133,14 @@ class MealPlansController extends AppController
             // Save first copy
             if (!$this->MealPlans->save($mealPlan)) {
                 $allSuccessful = false;
+                $errors += Hash::flatten($mealPlan->getErrors());
             }
 
             // Any additional 'repeat' days. Aka Leftovers
             list($year, $month, $day) = explode("-", $mealDate);
 
             $requestData['id'] = "";
-            for ($repeatForDays = ($requestData['days'] - 1); $repeatForDays > 0; $repeatForDays--) {
+            for ($repeatForDays = $days - 1; $repeatForDays > 0; $repeatForDays--) {
                 list($day, $month, $year) = $this->MealPlans->getNextDay($day, $month, $year);
 
                 if (isset($requestData['skip']) && $requestData['skip'] == "1") {
@@ -150,13 +154,21 @@ class MealPlansController extends AppController
 
                 if (!$this->MealPlans->save($mealPlan)) {
                     $allSuccessful = false;
+                    $errors += Hash::flatten($mealPlan->getErrors());
                 }
             }
 
             if ($allSuccessful) {
                 $this->Flash->success(__('The meal plan has been saved.'), ['params' => ['event' => 'saved.meal']]);
             } else {
-                $this->Flash->error(__('The meal plan could not be saved. Please, try again.'));
+                $this->Flash->error(trim(
+                    __('The meal plan could not be saved.') . ' ' . implode(' ', array_unique($errors)),
+                ));
+                // Show the name of the submitted recipe again
+                $mealPlan->recipe = $mealPlan->recipe_id === null ? null : $this->fetchTable('Recipes')
+                    ->find('visibleTo', ...$this->viewer())
+                    ->where(['Recipes.id' => $mealPlan->recipe_id])
+                    ->first();
             }
         }
         $mealNames = $this->MealPlans->MealNames->find('list', limit: 200);

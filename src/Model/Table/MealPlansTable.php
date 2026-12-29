@@ -325,6 +325,10 @@ class MealPlansTable extends Table
             ->notEmptyString('servings');
 
         $validator
+            ->requirePresence('recipe_id', 'create', __('Choose a recipe from the list.'))
+            ->notEmptyString('recipe_id', __('Choose a recipe from the list.'));
+
+        $validator
             ->integer('id')
             ->allowEmptyString('id', null, 'create');
 
@@ -343,6 +347,10 @@ class MealPlansTable extends Table
         $rules->add($rules->existsIn(['meal_name_id'], 'MealNames'));
         $rules->add($rules->existsIn(['recipe_id'], 'Recipes'));
         $rules->add($rules->existsIn(['user_id'], 'Users'));
+        $rules->add($rules->isUnique(
+            ['mealday', 'meal_name_id', 'recipe_id', 'user_id'],
+            __('This recipe is already planned for that meal.'),
+        ));
 
         return $rules;
     }
