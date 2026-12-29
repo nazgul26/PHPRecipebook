@@ -3,7 +3,7 @@
     "description": "CakePHP skeleton app",
     "homepage": "https://cakephp.org",
     "type": "project",
-    "license": "MIT",
+    "license": "GPL-3.0-only",
     "require": {
         "php": ">=8.4.1",
         "cakephp/authentication": "^3.0",
