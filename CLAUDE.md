@@ -19,16 +19,15 @@ templates with Bootstrap 5 and vanilla JS. No JS build step: front-end libraries
 - Docker: see `docker/README.md`
 
 Known tooling problems:
-- `composer cs-check` fails with missing Slevomat sniffs, because `phpcs.xml` overrides
-  `installed_paths`. Use the phpcs command above. The codebase has about 2,000 existing violations,
-  so do not mass-fix.
+- `composer cs-check` reports about 2,000 existing violations. Lint only the files you changed; do not
+  mass-fix.
 - `composer stan` needs phpstan, which is not installed.
-- `AuthorizationTest` covers permissions. The other tests are leftover CakePHP skeleton tests;
-  `PagesControllerTest` expects `templates/Pages`, which does not exist.
+- `AuthorizationTest` covers permissions and login. There is little coverage of other app features.
 - **Tests delete data.** `tests/bootstrap.php` refuses to run unless the app's connection is aliased to
   `test`; never remove that check. Run them on SQLite, with a database file outside the project:
-  `DATABASE_TEST_URL=sqlite:////tmp/recipebook_test.sqlite vendor/bin/phpunit tests/TestCase/Controller/AuthorizationTest.php`
-- `.github/workflows/ci.yml` targets PHP 7.4-8.1 and is out of date.
+  `DATABASE_TEST_URL=sqlite:////tmp/recipebook_test.sqlite vendor/bin/phpunit`
+- GitHub runs the tests on every pull request and on `master` (`.github/workflows/ci.yml`): PHP 8.4 and 8.5
+  on SQLite, PHP 8.4 on MySQL, plus a `--no-dev` install. It does not check code style.
 
 ## Configuration
 - `config/.env` (git-ignored, template `config/.env.example`) is loaded by `config/bootstrap.php`
@@ -120,4 +119,4 @@ Remove items when fixed. Found by reading the code unless marked verified.
       true), so users without one get errors.
 - [ ] `combineIngredients` divides by `serving_size`, which can be empty.
 - [ ] `MealMasterComponent` (recipe import) is not used anywhere.
-- [ ] Replace the skeleton tests with real ones; repair phpcs, phpstan and CI.
+- [ ] Add tests for recipes, meal plans and shopping lists; set up phpstan.

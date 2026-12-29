@@ -2,88 +2,109 @@ name: CI
 
 on:
   push:
-    branches:
-      - '4.x'
-      - '4.next'
-      - '5.x'
+    branches: [master]
   pull_request:
-    branches:
-      - '*'
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # APP_NAME being set stops config/bootstrap.php from looking for config/.env
+  APP_NAME: PHPRecipeBook
+  DEBUG: 'true'
+  SECURITY_SALT: only-used-by-the-automated-tests-0123456789abcdef
+
 jobs:
-  testsuite:
-    runs-on: ubuntu-18.04
+  tests:
+    name: Tests (PHP ${{ matrix.php }}, SQLite)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['7.4', '8.0', '8.1']
-    name: PHP ${{ matrix.php-version }}
-
+        php: ['8.4', '8.5']
+    env:
+      DATABASE_TEST_URL: sqlite:////tmp/recipebook_test.sqlite
     steps:
-    - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
-    - name: Setup PHP
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: ${{ matrix.php-version }}
-        extensions: mbstring, intl, pdo_sqlite
-        coverage: none
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, intl, gd, pdo_sqlite
+          coverage: none
 
-    - name: Composer install
-      run: |
-        if [[ ${{ matrix.php-version }} == '8.1' ]]; then
-          composer update --ignore-platform-reqs
-        else
-          composer update
-        fi
-        composer run-script post-install-cmd --no-interaction
+      - name: Check PHP syntax
+        run: git ls-files -z '*.php' | xargs -0 -n1 -P4 php -l > /dev/null
 
-    - name: Run PHPUnit
-      run: |
-        cp config/app_local.example.php config/app_local.php
-        vendor/bin/phpunit
-      env:
-        DATABASE_TEST_URL: sqlite://./testdb.sqlite
+      - name: Validate composer files
+        run: composer validate --no-check-publish
 
-  coding-standard:
-    name: Coding Standard
-    runs-on: ubuntu-18.04
+      - name: Install packages
+        run: composer install --no-interaction --no-progress --no-scripts
 
+      - name: Run tests
+        run: |
+          cp config/app_local.example.php config/app_local.php
+          vendor/bin/phpunit
+
+  tests-mysql:
+    name: Tests (PHP 8.4, MySQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: recipebook_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DATABASE_TEST_URL: mysql://root:root@127.0.0.1:3306/recipebook_test?encoding=utf8mb4
     steps:
-    - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
-    - name: Setup PHP
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: '7.4'
-        extensions: mbstring, intl
-        coverage: none
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, pdo_mysql, pdo_sqlite
+          coverage: none
 
-    - name: Composer install
-      run: composer install
+      - name: Install packages
+        run: composer install --no-interaction --no-progress --no-scripts
 
-    - name: Run PHP CodeSniffer
-      run: composer cs-check
+      - name: Run tests
+        run: |
+          cp config/app_local.example.php config/app_local.php
+          vendor/bin/phpunit
 
-  static-analysis:
-    name: Static Analysis
-    runs-on: ubuntu-18.04
-
+  production-install:
+    name: Production install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
 
-    - name: Setup PHP
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: '7.4'
-        extensions: mbstring, intl
-        coverage: none
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, pdo_mysql
+          coverage: none
 
-    - name: Composer install
-      run: composer require --dev phpstan/phpstan:^1.0.0
+      - name: Install packages without development tools
+        run: composer install --no-dev --no-interaction --no-progress --no-scripts
 
-    - name: Run phpstan
-      run: vendor/bin/phpstan
+      - name: Start the app using config/.env
+        run: |
+          cp config/.env.example config/.env
+          env -u APP_NAME -u DEBUG -u SECURITY_SALT bin/cake --version

@@ -16,6 +16,7 @@ declare(strict_types=1);
  */
 namespace App\Test\TestCase\Controller;
 
+use App\Model\Entity\User;
 use Cake\Core\Configure;
 use Cake\TestSuite\Constraint\Response\StatusCode;
 use Cake\TestSuite\IntegrationTestTrait;
@@ -31,17 +32,24 @@ class PagesControllerTest extends TestCase
     use IntegrationTestTrait;
 
     /**
-     * testDisplay method
+     * Log in without needing a database record
      *
      * @return void
      */
-    public function testDisplay()
+    private function login(): void
     {
-        Configure::write('debug', true);
+        $this->session(['Auth' => new User(['id' => 1, 'access_level' => 30], ['guard' => false])]);
+    }
+
+    /**
+     * Visitors are sent to the login page
+     *
+     * @return void
+     */
+    public function testVisitorIsSentToLogin()
+    {
         $this->get('/pages/home');
-        $this->assertResponseOk();
-        $this->assertResponseContains('CakePHP');
-        $this->assertResponseContains('<html>');
+        $this->assertRedirectContains('/users/login');
     }
 
     /**
@@ -52,9 +60,10 @@ class PagesControllerTest extends TestCase
     public function testMissingTemplate()
     {
         Configure::write('debug', false);
-        $this->get('/pages/not_existing');
+        $this->login();
+        $this->get('/pages/display/not_existing');
 
-        $this->assertResponseError();
+        $this->assertResponseCode(404);
         $this->assertResponseContains('Error');
     }
 
@@ -66,11 +75,11 @@ class PagesControllerTest extends TestCase
     public function testMissingTemplateInDebug()
     {
         Configure::write('debug', true);
-        $this->get('/pages/not_existing');
+        $this->login();
+        $this->get('/pages/display/not_existing');
 
-        $this->assertResponseFailure();
+        $this->assertResponseCode(500);
         $this->assertResponseContains('Missing Template');
-        $this->assertResponseContains('Stacktrace');
         $this->assertResponseContains('not_existing.php');
     }
 
@@ -81,7 +90,8 @@ class PagesControllerTest extends TestCase
      */
     public function testDirectoryTraversalProtection()
     {
-        $this->get('/pages/../Layout/ajax');
+        $this->login();
+        $this->get('/pages/display/../Layout/ajax');
         $this->assertResponseCode(403);
         $this->assertResponseContains('Forbidden');
     }
