@@ -1,0 +1,191 @@
+name: Release
+
+# Runs when a release is published:
+# 1. Builds the .tgz from the committed files, including the vendor folder, and attaches it to the release.
+# 2. Builds the Docker image from that .tgz for Intel/AMD and ARM, tests it and publishes it to ghcr.io.
+# Do not attach a .tgz by hand: it would be replaced.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing release to build again (7.2 or later)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.version }}
+
+env:
+  VERSION: ${{ github.event.release.tag_name || inputs.version }}
+
+jobs:
+  package:
+    name: Build and attach the archive
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check the version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)+$ ]]; then
+            echo "::error::Not a version number: $VERSION"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.VERSION }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, pdo_sqlite
+          coverage: none
+
+      - name: Build the archive
+        run: .github/scripts/package.sh "$VERSION" "$RUNNER_TEMP"
+
+      - name: Set up a new install from the archive
+        env:
+          APP_NAME: PHPRecipeBook
+          DEBUG: 'true'
+          SECURITY_SALT: only-used-by-the-automated-tests-0123456789abcdef
+          DATABASE_URL: sqlite:////tmp/recipebook_new.sqlite
+        run: |
+          mkdir "$RUNNER_TEMP/install"
+          tar -xzf "$RUNNER_TEMP/phprecipebook$VERSION.tgz" -C "$RUNNER_TEMP/install"
+          "$RUNNER_TEMP/install/phprecipebook/bin/deploy.sh"
+
+      - name: Attach the archive to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$VERSION" "$RUNNER_TEMP/phprecipebook$VERSION.tgz" --clobber
+
+  image:
+    name: Build and test the image (${{ matrix.arch }})
+    needs: package
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.VERSION }}
+
+      - name: Set the image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: docker
+          build-args: version=${{ env.VERSION }}
+          load: true
+          tags: phprecipebook:test
+
+      - name: Start the image with MySQL, add the starter data and open the home page
+        working-directory: docker
+        env:
+          PHPRB_IMAGE: phprecipebook:test
+          COMPOSE_PROFILES: mysql
+        run: |
+          cp recipebook.env.example .env
+          docker compose up -d --wait --wait-timeout 180
+          docker compose run --rm -T app-seeding
+          users=$(docker compose exec -T db-mysql sh -c \
+            'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" -N -B phprecipebook -e "SELECT COUNT(*) FROM users"')
+          echo "users: $users"
+          test "$users" = 1
+          curl --fail --silent --show-error --output /dev/null http://localhost:8080/
+
+      - name: Show the container logs
+        if: failure()
+        working-directory: docker
+        run: docker compose --profile mysql logs --tail 50
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Reuses the build above. The image gets its tags in the publish job, once both builds have passed.
+      - name: Upload the image without a tag
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: docker
+          build-args: version=${{ env.VERSION }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+
+      - name: Save the image digest
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish the image
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digest-*
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tag the image for both platforms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tags=(--tag "$image:$VERSION")
+          # "latest" follows the release that GitHub marks as latest
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$VERSION" ]; then
+            tags+=(--tag "$image:latest")
+          fi
+          cd "$RUNNER_TEMP/digests"
+          digests=(*)
+          docker buildx imagetools create "${tags[@]}" "${digests[@]/#/$image@sha256:}"
+          docker buildx imagetools inspect "$image:$VERSION"

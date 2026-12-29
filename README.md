@@ -41,40 +41,27 @@ Docker is a fast way to try out PHPRecipebook.
 
 + Install and Configure Docker.  Ensure Docker is running.
 
-+ Download the latest release of PHPRecipebook and extract to a location on your computer.  The parent folder you extract to will be the root of your install.  
++ Download the latest release of PHPRecipebook and extract to a location on your computer.
 
-+ Create a configuration file phprecipebook/config/.env
-
-with contents (modify to fit your needs):
++ Create the configuration.  Change `SECURITY_SALT` and the database passwords in `.env` before using it for real:
 
 ```
-export APP_NAME="PHPRecipeBook"
-export ALLOW_PUBLIC_ACCOUNT_CREATION = "false"
-export PRIVATE_COLLECTION = "false"
-export DEBUG="false"
-export APP_ENCODING="UTF-8"
-export APP_DEFAULT_LOCALE="en"
-export APP_DEFAULT_TIMEZONE="UTC"
-export SECURITY_SALT="------ CHANGE TO RANDOM STRING ----------------------------"
-export DATABASE_URL="mysql://phpuser:RBAdm1n$@db/phprecipebook?encoding=utf8&timezone=UTC&cacheMetadata=true&quoteIdentifiers=false&persistent=false"
-export EMAIL_TRANSPORT_DEFAULT_URL="smtp://my@gmail.com:secret@smtp.gmail.com:587?tls=true"
-export EMAIL_FROM_ADDRESS="noreply@phprecipebook.com"
-export EMAIL_FROM_NAME="PHP RecipeBook"
-
+cd phprecipebook/docker
+cp recipebook.env.example .env
 ```
 
-Change the MySQL default password (RBAdm1n$) if your server/ports are exposed to the internet!  Update in the above .env and in \docker\docker-vars.env file.
++ Start the app with MySQL, then add the starter data:
 
-+ Build Web Image - 
-  - cd docker
-  - docker build -t phprecipebook-web:v6 .
+```
+docker compose --profile mysql up -d
+docker compose --profile mysql run --rm app-seeding
+```
 
-+ Compose / Start App - 
-  - docker compose up
-
-+ Visit the app at http://localhost:8080, login with admin/passwd.
++ Visit the app at http://localhost:8080, login with admin/passwd.  Change the password after your first login.
 
 + When upgrading PHPRecipebook you should save the .env file.
+
+See `docker/README.md` for PostgreSQL and other options.
 
 Debugging Notes:  
 - Change DEBUG to 'true' if app does not run

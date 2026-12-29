@@ -2,7 +2,7 @@ name: phprecipebook
 
 # "Compose Extension": reusable part of the definition of the main app service
 x-php-app: &php-app
-    image: ilveroluca/phprecipebook:v7.0
+    image: ${PHPRB_IMAGE:-ghcr.io/nazgul26/phprecipebook:7.2}
     # the uid:gid of the container has to match the uid and gid of the tmpfs mounts (below)
     user: www-data:www-data
 

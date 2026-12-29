@@ -4,6 +4,16 @@
 The Docker-related setup in this directory will facilitate deploying a
 PHPRecipeBook release with Docker.
 
+## Published images
+
+Each release from 7.2 on has an image for Intel/AMD and ARM:
+`ghcr.io/nazgul26/phprecipebook:<version>`, with `latest` for the newest release.
+GitHub builds, tests and publishes it when the release is published
+(`.github/workflows/release.yml`).
+
+To run a published image, or one you built, set its name as `PHPRB_IMAGE` in your
+`.env` file (see [Configuration](#configuration)).
+
 ## Build an image
 
 ### Dockerfile
@@ -11,7 +21,7 @@ PHPRecipeBook release with Docker.
 By using the included `Dockerfile`, you can build you own image based on an
 exiting PHPRecipeBook release:
 ```
-docker build --build-arg version=7.0 --tag user/phprecipebook:v7.0 .
+docker build --build-arg version=7.2 --tag user/phprecipebook:7.2 .
 ```
 The build process will download the specified release version of PHPRecipeBook
 and use it to build the image.
