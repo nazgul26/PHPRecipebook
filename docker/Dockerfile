@@ -3,7 +3,7 @@
 # Seeding application data to be done manually, if required (i.e. fresh
 # installation)
 
-FROM php:8.2-apache AS base
+FROM php:8.4-apache AS base
 
 ENV DEBIAN_FRONTEND=noninteractive
 

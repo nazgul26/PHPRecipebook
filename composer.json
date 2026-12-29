@@ -5,14 +5,15 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": ">=8.2",
+        "php": ">=8.4.1",
         "cakephp/authentication": "^3.0",
         "cakephp/authorization": "^3.0",
-        "cakephp/cakephp": "^5.3",
+        "cakephp/cakephp": "^5.4",
         "cakephp/migrations": "^5.0",
         "cakephp/plugin-installer": "^2.0",
         "imagine/imagine": "^1.5",
         "josegonzalez/cakephp-upload": "^8.0",
+        "josegonzalez/dotenv": "^4.0",
         "league/commonmark": "^2.8",
         "mobiledetect/mobiledetectlib": "^4.8",
         "phpmailer/phpmailer": "^7.0"
@@ -21,7 +22,6 @@
         "cakephp/bake": "^3.0",
         "cakephp/cakephp-codesniffer": "^5.0",
         "cakephp/debug_kit": "^5.0",
-        "josegonzalez/dotenv": "^4.0",
         "phpunit/phpunit": "^10.0"
     },
     "suggest": {
@@ -55,6 +55,9 @@
     },
     "prefer-stable": true,
     "config": {
+        "platform": {
+            "php": "8.4.1"
+        },
         "sort-packages": true,
         "allow-plugins": {
             "cakephp/plugin-installer": true,
