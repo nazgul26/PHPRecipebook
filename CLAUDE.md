@@ -1,13 +1,13 @@
 # PHPRecipebook
 
 Multi-user cookbook and meal planning web app: recipes, meal planner, shopping lists, restaurants.
-CakePHP 5.3, PHP 8.2+, MySQL (PostgreSQL also supported through Docker). Server-rendered PHP
+CakePHP 5.4, PHP 8.4.1+, MySQL (PostgreSQL also supported through Docker). Server-rendered PHP
 templates with Bootstrap 5 and vanilla JS. No JS build step: front-end libraries load from CDNs.
 
-The README says CakePHP v4; that is out of date. Use CakePHP 5 APIs.
-
 ## Commands
-- `composer install`: install dependencies
+- `composer install`: install dependencies. Production uses `composer install --no-dev`
+- `composer audit --locked`: check for known vulnerabilities. `composer.json` pins `config.platform.php`
+  to the minimum PHP version, so updates made on a newer PHP still install on the server
 - `bin/cake server`: dev server on http://localhost:8765 (Apache is the usual setup)
 - `bin/cake migrations migrate` / `bin/cake migrations status`: database schema
 - `bin/cake seeds run`: starter data. First install only; seeding again can duplicate data.
