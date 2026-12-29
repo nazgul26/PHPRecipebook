@@ -25,6 +25,8 @@ use Cake\Validation\Validator;
  */
 class ReviewsTable extends Table
 {
+    use OwnedByUserTrait;
+
     /**
      * Initialize method
      *

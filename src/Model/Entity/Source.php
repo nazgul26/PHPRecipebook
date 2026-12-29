@@ -28,8 +28,8 @@ class Source extends Entity
     protected array $_accessible = [
         'name' => true,
         'description' => true,
-        'user_id' => true,
-        'user' => true,
+        'user_id' => false,
+        'user' => false,
         'recipes' => true,
     ];
 }

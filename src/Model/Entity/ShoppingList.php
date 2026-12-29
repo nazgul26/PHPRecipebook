@@ -27,8 +27,8 @@ class ShoppingList extends Entity
      */
     protected array $_accessible = [
         'name' => true,
-        'user_id' => true,
-        'user' => true,
+        'user_id' => false,
+        'user' => false,
         'shopping_list_ingredients' => true,
         'shopping_list_recipes' => true,
     ];

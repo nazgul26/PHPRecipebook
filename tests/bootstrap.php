@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
+use Cake\TestSuite\ConnectionHelper;
 use Migrations\TestSuite\Migrator;
 
 /**
@@ -62,4 +63,12 @@ session_id('cli');
 // load schema from a SQL dump file with
 // use Cake\TestSuite\Fixture\SchemaLoader;
 // (new SchemaLoader())->loadSqlFiles('./tests/schema.sql', 'test');
+
+// Tests delete data. Point the app's `default` connection at `test` here as well as in the
+// PHPUnit extension, and refuse to start if the real database could still be reached.
+ConnectionHelper::addTestAliases();
+if (ConnectionManager::get('default')->configName() !== 'test') {
+    throw new RuntimeException('Refusing to run: tests would use the real database.');
+}
+
 (new Migrator())->run();

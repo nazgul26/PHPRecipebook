@@ -36,10 +36,10 @@ class ShoppingListIngredient extends Entity
         'unit_id' => true,
         'qualifier' => true,
         'quantity' => true,
-        'user_id' => true,
+        'user_id' => false,
         'shopping_list' => true,
         'ingredient' => true,
         'unit' => true,
-        'user' => true,
+        'user' => false,
     ];
 }

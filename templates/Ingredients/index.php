@@ -22,6 +22,7 @@
 	<h2><?= __('Ingredients') ?></h2>
     <div class="actions-bar">
         <?= $this->Html->link('<i class="bi bi-plus-circle"></i> ' . __('Add Ingredient'), ['action' => 'edit'], ['escape' => false, 'class' => 'btn btn-primary btn-sm ajaxLink', 'targetId' => 'editIngredientDialog']) ?>
+        <?php if ($isAdmin) : ?>
         <div class="dropdown d-inline-block">
             <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="bi bi-gear"></i> <?= __('Manage') ?>
@@ -34,6 +35,7 @@
                 <li><?= $this->Html->link('<i class="bi bi-plus me-1"></i>' . __('Add Unit'), ['controller' => 'units', 'action' => 'edit'], ['escape' => false, 'class' => 'dropdown-item ajaxLink', 'targetId' => 'editUnitDialog']) ?></li>
             </ul>
         </div>
+        <?php endif; ?>
     </div>
 	<table class="table table-hover table-striped align-middle">
 	<thead>
@@ -56,7 +58,9 @@
 		<td><?= h($ingredient->description) ?>&nbsp;</td>
 		<td>
 			<?php
-				if (isset($ingredient->location)) {
+				if (isset($ingredient->location) && !$isAdmin) {
+					echo h($ingredient->location->name);
+				} elseif (isset($ingredient->location)) {
 					echo $this->Html->link($ingredient->location->name,
                         array('controller' => 'locations', 'action' => 'edit', $ingredient->location->id),
                         array('class' => 'ajaxLink', 'targetId' => 'editLocationDialog'));
@@ -65,7 +69,9 @@
 		</td>
 		<td>
 			<?php
-				if (isset($ingredient->unit)) {
+				if (isset($ingredient->unit) && !$isAdmin) {
+					echo h($ingredient->unit->name);
+				} elseif (isset($ingredient->unit)) {
 					echo $this->Html->link($ingredient->unit->name,
                         array('controller' => 'units', 'action' => 'edit', $ingredient->unit->id),
                         array('class' => 'ajaxLink', 'targetId' => 'editUnitDialog'));

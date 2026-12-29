@@ -5,6 +5,7 @@ namespace App\Controller;
 
 use App\Controller\AppController;
 use Cake\Event\EventInterface;
+use Cake\Http\Exception\NotFoundException;
 use Cake\View\JsonView;
 use App\Model\Entity\ShoppingList;
 
@@ -42,23 +43,15 @@ class RecipesController extends AppController
         $this->filterConditions = [];
     }
 
-    public function isAuthorized($user): bool
+    protected function isAuthorized($user): bool
     {
-        // The owner of a recipe can edit and delete it
-        $action = $this->request->getParam('action');
-        $passParam = $this->request->getParam('pass');
-        if (in_array($action, array('edit', 'delete')) && isset($passParam[0])) {
-            $recipeId = (int) $passParam[0];
-            $usersTable = $this->fetchTable('Users');
-            if ($usersTable->isEditor($user) || $this->Recipes->isOwnedBy($recipeId, $user['id'])) {
-                return true;
-            } else {
-                $this->Flash->error(__('Not Recipe Owner'));
-                return false;
-            }
+        $id = $this->request->getParam('pass')[0] ?? null;
+        if ($id !== null && in_array($this->request->getParam('action'), [
+            'edit', 'delete', 'removeIngredientMapping', 'removeRecipeMapping', 'deleteAttachment',
+        ], true)) {
+            return $this->ownsOrEdits($id, $user);
         }
 
-        // Just in case the base controller has something to add
         return parent::isAuthorized($user);
     }
 
@@ -118,8 +111,8 @@ class RecipesController extends AppController
         $identity = $this->Authentication->getIdentity();
         $user = $identity ? $identity->getOriginalData()->toArray() : null;
         $usersTable = $this->fetchTable('Users');
-        if (!$usersTable->isEditor($user) && $recipe->private == 'true' && $recipe->user->id != $identity?->get('id')) {
-            throw new UnauthorizedException(__('Recipe is private and you are not the owner.'));
+        if (!$usersTable->isEditor($user) && $recipe->private && $recipe->user_id !== $identity?->get('id')) {
+            $this->denyAccess(__('Recipe is private and you are not the owner.'));
         }
 
         $this->set('recipe', $recipe);
@@ -180,11 +173,19 @@ class RecipesController extends AppController
         }
 
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $recipe = $this->Recipes->patchEntity($recipe, $this->request->getData());
+            $data = $this->request->getData();
+            foreach (['ingredient_mappings', 'related_recipes', 'attachments'] as $field) {
+                $data = $this->dropForeignIds($data, $field, $recipe->get($field));
+            }
+            $recipe = $this->Recipes->patchEntity($recipe, $data, [
+                'associated' => ['IngredientMappings', 'RelatedRecipes', 'Attachments'],
+            ]);
 
-            //TODO: Keep the original author just in case editor/admin edits
-            $userId = (int) $this->Authentication->getIdentity()?->get('id');
-            $recipe->user_id = $userId;
+            // Keep the original author when an editor or admin saves
+            if ($recipe->isNew()) {
+                $recipe->user_id = $this->Authentication->getIdentity()?->get('id');
+            }
+            $userId = (int)$recipe->user_id;
             $recipe->tags = $this->buildTagEntities($this->request->getData('tags_list'), $userId);
             if ($this->Recipes->save($recipe)) {
                 $this->Flash->success(__('The recipe has been saved.'));
@@ -228,7 +229,9 @@ class RecipesController extends AppController
 
     public function removeIngredientMapping($recipeId, $mappingId)
     {
-        $entity = $this->Recipes->IngredientMappings->get($mappingId);
+        $entity = $this->Recipes->IngredientMappings->find()
+            ->where(['id' => $mappingId, 'recipe_id' => $recipeId])
+            ->firstOrFail();
         if ($this->Recipes->IngredientMappings->delete($entity)) {
             $this->Flash->success(__('The ingredient has been removed.'));
         } else {
@@ -238,7 +241,9 @@ class RecipesController extends AppController
 
     public function removeRecipeMapping($recipeId, $mappingId)
     {
-        $entity = $this->Recipes->RelatedRecipes->get($mappingId);
+        $entity = $this->Recipes->RelatedRecipes->find()
+            ->where(['id' => $mappingId, 'parent_id' => $recipeId])
+            ->firstOrFail();
         if ($this->Recipes->RelatedRecipes->delete($entity)) {
             $this->Flash->success(__('The related recipe has been removed.'));
         } else {
@@ -248,7 +253,9 @@ class RecipesController extends AppController
 
     public function deleteAttachment($recipeId, $id)
     {
-        $image = $this->Recipes->Attachments->get(['id' => $id]);
+        $image = $this->Recipes->Attachments->find()
+            ->where(['id' => $id, 'recipe_id' => $recipeId])
+            ->firstOrFail();
         if ($this->Recipes->Attachments->delete($image)) {
             $this->Flash->success(__('The image has been removed.'));
         } else {
@@ -364,10 +371,9 @@ class RecipesController extends AppController
                 continue;
             }
 
-            $tagEntities[] = $tagsTable->newEntity([
-                'name' => $name,
-                'user_id' => $userId,
-            ]);
+            $tag = $tagsTable->newEntity(['name' => $name]);
+            $tag->user_id = $userId;
+            $tagEntities[] = $tag;
         }
 
         return $tagEntities;

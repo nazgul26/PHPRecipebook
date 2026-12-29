@@ -26,6 +26,7 @@
     <?php if ($loggedIn): ?>
     <div class="actions-bar">
         <?= $this->Html->link('<i class="bi bi-plus-circle"></i> ' . __('Add Restaurant'), ['action' => 'edit'], ['escape' => false, 'class' => 'btn btn-primary btn-sm ajaxLink', 'targetId' => 'editRestaurantDialog']) ?>
+        <?php if ($isAdmin) : ?>
         <div class="dropdown d-inline-block">
             <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <i class="bi bi-gear"></i> <?= __('Manage') ?>
@@ -35,6 +36,7 @@
                 <li><?= $this->Html->link('<i class="bi bi-plus me-1"></i>' . __('Add Price Range'), ['controller' => 'price-ranges', 'action' => 'edit'], ['escape' => false, 'class' => 'dropdown-item ajaxLink', 'targetId' => 'editPriceRangesDialog']) ?></li>
             </ul>
         </div>
+        <?php endif; ?>
     </div>
     <?php endif;?>
 	<table class="table table-hover table-striped align-middle">

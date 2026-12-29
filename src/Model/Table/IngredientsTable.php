@@ -26,6 +26,8 @@ use Cake\Validation\Validator;
  */
 class IngredientsTable extends Table
 {
+    use OwnedByUserTrait;
+
     /**
      * Initialize method
      *

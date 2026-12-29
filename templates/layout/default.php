@@ -66,7 +66,7 @@ use Cake\Routing\Router;
                         <a class="nav-link ajaxLink" href="<?= $baseUrl ?>restaurants"
                            title="<?= __('List of your restaurants') ?>"><?= __('Restaurants') ?></a>
                     </li>
-                    <?php if ($loggedIn) : ?>
+                    <?php if ($isAdmin) : ?>
                     <li class="nav-item">
                         <a class="nav-link ajaxLink" href="<?= $baseUrl ?>users"
                            title="<?= __('Administer Users') ?>"><?= __('Users') ?></a>

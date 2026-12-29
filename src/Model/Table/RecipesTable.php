@@ -8,6 +8,8 @@ use Cake\Validation\Validator;
 
 class RecipesTable extends Table
 {
+    use OwnedByUserTrait;
+
     /**
      * Initialize method
      *

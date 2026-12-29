@@ -101,6 +101,10 @@ function ajaxGet(location, target) {
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
     })
     .then(function(response) {
+        if (response.status === 403 && response.headers.has('X-Access-Denied')) {
+            targetEl.innerHTML = '<div class="alert alert-danger">You are not allowed to do that.</div>';
+            return null;
+        }
         if (response.status === 403) {
             ajaxGet(baseUrl + "users/login", target);
             return null;
@@ -162,6 +166,11 @@ function ajaxPostForm(formEl, btn) {
         body: new FormData(formEl)
     })
     .then(function(response) {
+        if (response.status === 403 && response.headers.has('X-Access-Denied')) {
+            restoreBtn();
+            showToast('You are not allowed to do that.', 'error');
+            return null;
+        }
         if (response.status === 403) {
             restoreBtn();
             ajaxGet(baseUrl + "users/login", targetId);

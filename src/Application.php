@@ -132,8 +132,6 @@ class Application extends BaseApplication implements AuthenticationServiceProvid
             'queryParam' => 'redirect',
         ]);
 
-        // Load the authenticators, you want session first
-        $authenticationService->loadAuthenticator('Authentication.Session');
         // Configure form data check to pick username and password
         $authenticationService->loadAuthenticator('Authentication.Form', [
             'fields' => [
@@ -150,6 +148,10 @@ class Application extends BaseApplication implements AuthenticationServiceProvid
                 ],
             ],
         ]);
+
+        // Session comes after the form, otherwise logging in while already logged in would
+        // ignore the submitted username and password
+        $authenticationService->loadAuthenticator('Authentication.Session');
 
         return $authenticationService;
     }

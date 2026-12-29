@@ -81,7 +81,9 @@ $shoppingListId = isset($shoppingList->id) ? $shoppingList->id : "";
 <h2><?= __('Shopping List') ?></h2>
 <div class="actions-bar">
     <?= $this->Html->link(__('Clear List'), array('action' => 'clear'), array('class' => 'btn btn-outline-primary btn-sm ajaxLink')) ?>
+    <?php if ($isAdmin) : ?>
     <?= $this->Html->link(__('List Stores'), array('controller' => 'stores', 'action' => 'index'), array('class' => 'btn btn-outline-primary btn-sm ajaxLink')) ?>
+    <?php endif; ?>
 </div>
 <div class="shoppingList form">
 <?= $this->Form->create($shoppingList) ?>

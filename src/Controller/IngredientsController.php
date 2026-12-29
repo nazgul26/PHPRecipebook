@@ -24,23 +24,13 @@ class IngredientsController extends AppController
         $this->filterConditions = array('Ingredients.user_id' => $this->Authentication->getIdentity()?->get('id'));
     }
 
-    public function isAuthorized($user): bool
+    protected function isAuthorized($user): bool
     {
-        // The owner of a ingredient can edit and delete it
-        $action = $this->request->getParam('action');
-        $passParam = $this->request->getParam('pass');
-        if (in_array($action, array('edit', 'delete')) && isset($passParam[0])) {
-            $ingredientId = (int) $passParam[0];
-            $usersTable = $this->fetchTable('Users');
-            if ($usersTable->isEditor($user) || $this->Ingredients->isOwnedBy($ingredientId, $user['id'])) {
-                return true;
-            } else {
-                $this->Flash->error(__('Not Ingredient Owner'));
-                return false;
-            }
+        $id = $this->request->getParam('pass')[0] ?? null;
+        if ($id !== null && in_array($this->request->getParam('action'), ['edit', 'delete'], true)) {
+            return $this->ownsOrEdits($id, $user);
         }
 
-        // Just in case the base controller has something to add
         return parent::isAuthorized($user);
     }
 
@@ -67,9 +57,11 @@ class IngredientsController extends AppController
         }
 
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $ingredient = $this->Ingredients->patchEntity($ingredient, $this->request->getData());
-            //TODO: Keep the original author just in case editor/admin edits
-            $ingredient->user_id = $this->Authentication->getIdentity()?->get('id');
+            $ingredient = $this->Ingredients->patchEntity($ingredient, $this->request->getData(), ['associated' => []]);
+            // Keep the original author when an editor or admin saves
+            if ($ingredient->isNew()) {
+                $ingredient->user_id = $this->Authentication->getIdentity()?->get('id');
+            }
 
             if ($this->Ingredients->save($ingredient)) {
                 $this->Flash->success(__('The ingredient has been saved.'),

@@ -15,23 +15,13 @@ use Cake\Event\EventInterface;
  */
 class ReviewsController extends AppController
 {
-    public function isAuthorized($user): bool
+    protected function isAuthorized($user): bool
     {
-        // The owner of a review can edit and delete it
-        $action = $this->request->getParam('action');
-        $passParam = $this->request->getParam('pass');
-        if (in_array($action, array('edit', 'delete')) && isset($passParam[1])) {
-            $reviewId = (int) $passParam[1];
-            $usersTable = $this->fetchTable('Users');
-            if ($usersTable->isEditor($user) || $this->Reviews->isOwnedBy($reviewId, $user['id'])) {
-                return true;
-            } else {
-                $this->Flash->error(__('Not Review Owner'));
-                return false;
-            }
+        $id = $this->request->getParam('pass')[1] ?? null;
+        if ($id !== null && in_array($this->request->getParam('action'), ['edit', 'delete'], true)) {
+            return $this->ownsOrEdits($id, $user);
         }
 
-        // Just in case the base controller has something to add
         return parent::isAuthorized($user);
     }
 
@@ -82,9 +72,11 @@ class ReviewsController extends AppController
         }
 
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $review = $this->Reviews->patchEntity($review, $this->request->getData());
+            $review = $this->Reviews->patchEntity($review, $this->request->getData(), ['associated' => []]);
             $review->recipe_id = $recipeId;
-            $review->user_id = $this->Authentication->getIdentity()?->get('id');
+            if ($review->isNew()) {
+                $review->user_id = $this->Authentication->getIdentity()?->get('id');
+            }
             try {
                 if ($this->Reviews->save($review)) {
                     $this->Flash->success(__('The review has been saved.'));

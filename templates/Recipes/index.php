@@ -52,6 +52,7 @@
                     <i class="bi bi-gear"></i> <?= __('Manage') ?>
                 </button>
                 <ul class="dropdown-menu manage-dropdown">
+                    <?php if ($isAdmin) : ?>
                     <li><h6 class="dropdown-header"><i class="bi bi-tag me-1"></i><?= __('Classification') ?></h6></li>
                     <li><?= $this->Html->link(__('Ethnicities'), ['controller' => 'ethnicities', 'action' => 'index'], ['class' => 'dropdown-item ajaxLink']) ?></li>
                     <li><?= $this->Html->link(__('Base Types'), ['controller' => 'base_types', 'action' => 'index'], ['class' => 'dropdown-item ajaxLink']) ?></li>
@@ -62,9 +63,12 @@
                     <li><?= $this->Html->link(__('Preparation Methods'), ['controller' => 'preparation_methods', 'action' => 'index'], ['class' => 'dropdown-item ajaxLink']) ?></li>
                     <li><?= $this->Html->link(__('Difficulties'), ['controller' => 'difficulties', 'action' => 'index'], ['class' => 'dropdown-item ajaxLink']) ?></li>
                     <li><hr class="dropdown-divider"></li>
+                    <?php endif; ?>
                     <li><h6 class="dropdown-header"><i class="bi bi-journal me-1"></i><?= __('Other') ?></h6></li>
                     <li><?= $this->Html->link(__('Sources'), ['controller' => 'sources', 'action' => 'index'], ['class' => 'dropdown-item ajaxLink']) ?></li>
+                    <?php if ($isAdmin) : ?>
                     <li><?= $this->Html->link(__('Users'), ['controller' => 'users', 'action' => 'index'], ['class' => 'dropdown-item ajaxLink']) ?></li>
+                    <?php endif; ?>
                 </ul>
             </div>
         </div>

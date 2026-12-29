@@ -20,24 +20,17 @@ class MealPlansController extends AppController
         $this->filterConditions = array('MealPlans.user_id' => $this->Authentication->getIdentity()?->get('id'));
     }
 
-    public function isAuthorized($user): bool
+    protected function isAuthorized($user): bool
     {
-        // The owner of a meal can edit and delete it
-        $action = $this->request->getParam('action');
-        $passParam = $this->request->getParam('pass');
-        if (isset($passParam[0]) && $passParam[0] != "undefined"
-                && in_array($action, array('edit', 'delete'))) {
-            $mealId = (int) $passParam[0];
-            // Little extra access level needed for this. Editors should not mess with meal plans.
-            if ($this->isAdmin || $this->MealPlans->isOwnedBy($mealId, $user['id'])) {
-                return true;
-            } else {
-                $this->Flash->error(__("Not meal owner"));
-                return false;
-            }
+        // Meal plans are personal, so being an editor is not enough
+        $id = $this->request->getParam('pass')[0] ?? null;
+        if (
+            $id !== null && $id !== 'undefined'
+            && in_array($this->request->getParam('action'), ['view', 'edit', 'delete'], true)
+        ) {
+            return $this->isAdmin || $this->MealPlans->isOwnedBy((int)$id, (int)$user['id']);
         }
 
-        // Just in case the base controller has something to add
         return parent::isAuthorized($user);
     }
 
@@ -120,8 +113,11 @@ class MealPlansController extends AppController
         if ($this->request->is(array('post', 'put'))) {
             $requestData = $this->request->getData();
             $allSuccessful = true; // good, until it is bad.
-            $requestData['user_id'] = $this->Authentication->getIdentity()?->get('id');
-            $mealPlan = $this->MealPlans->patchEntity($mealPlan, $requestData);
+            $mealPlan = $this->MealPlans->patchEntity($mealPlan, $requestData, ['associated' => []]);
+            if ($mealPlan->isNew()) {
+                $mealPlan->user_id = $this->Authentication->getIdentity()?->get('id');
+            }
+            $userId = $mealPlan->user_id;
 
             // Save first copy
             if (!$this->MealPlans->save($mealPlan)) {
@@ -141,7 +137,8 @@ class MealPlansController extends AppController
 
                 $mealPlan = $this->MealPlans->newEmptyEntity();
                 $requestData['mealday'] = $year . "-" . $month . "-" . $day;
-                $mealPlan = $this->MealPlans->patchEntity($mealPlan, $requestData);
+                $mealPlan = $this->MealPlans->patchEntity($mealPlan, $requestData, ['associated' => []]);
+                $mealPlan->user_id = $userId;
 
                 if (!$this->MealPlans->save($mealPlan)) {
                     $allSuccessful = false;

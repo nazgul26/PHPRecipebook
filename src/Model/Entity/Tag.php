@@ -26,8 +26,8 @@ class Tag extends Entity
      */
     protected array $_accessible = [
         'name' => true,
-        'user_id' => true,
-        'user' => true,
+        'user_id' => false,
+        'user' => false,
         'recipes' => true,
     ];
 }
