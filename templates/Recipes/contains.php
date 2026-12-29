@@ -88,12 +88,8 @@ $baseUrl = Router::url('/');
 	<?php foreach ($recipes as $recipe): ?>
 	<tr>
         <td class="actions">
-            <?php if (isset($recipe->private) && $recipe->private == 'true' && $loggedInuserId != $recipe->user->id && !$isEditor) {
-                echo __('(private)');
-            } else {
-                echo $this->Html->link(__('View'), array('action' => 'view', $recipe->id), array('class' => 'ajaxLink'));
-            }
-            if ($loggedIn  && ($isAdmin || $loggedInuserId == $recipe->user->id)):?>
+            <?= $this->Html->link(__('View'), array('action' => 'view', $recipe->id), array('class' => 'ajaxLink')) ?>
+            <?php if ($isAdmin || $loggedInuserId == $recipe->user_id):?>
                 <?= $this->Html->link(__('Edit'), array('action' => 'edit', $recipe->id), array('class' => 'ajaxLink')) ?>
                 <?= $this->Form->postLink(__('Delete'), array('action' => 'delete', $recipe->id), ['confirm' => __('Are you sure you want to delete {0}?', $recipe->name)]) ?>
             <?php endif;?>

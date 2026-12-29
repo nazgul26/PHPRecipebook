@@ -16,6 +16,7 @@ declare(strict_types=1);
  */
 namespace App\Controller;
 
+use App\Model\Entity\Recipe;
 use Cake\Controller\Controller;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\ForbiddenException;
@@ -160,6 +161,77 @@ class AppController extends Controller
     protected function ownsOrEdits(mixed $id, array $user): bool
     {
         return $this->isEditor || $this->fetchTable()->isOwnedBy((int)$id, (int)$user['id']);
+    }
+
+    /**
+     * The current user, as arguments for the `visibleTo` recipe finder and Recipe::isVisibleTo().
+     *
+     * @return array{userId: int|null, isEditor: bool}
+     */
+    protected function viewer(): array
+    {
+        return [
+            'userId' => $this->Authentication->getIdentity()?->get('id'),
+            'isEditor' => $this->isEditor,
+        ];
+    }
+
+    /**
+     * Contain options for a `Recipes` association that load a hidden recipe as null. The row that
+     * points at it is kept, so the user can still remove it.
+     *
+     * @return array<string, mixed>
+     */
+    protected function visibleRecipes(): array
+    {
+        return ['finder' => ['visibleTo' => $this->viewer()], 'joinType' => 'LEFT'];
+    }
+
+    /**
+     * @param \App\Model\Entity\Recipe $recipe The recipe about to be shown.
+     * @return void
+     * @throws \Cake\Http\Exception\ForbiddenException
+     */
+    protected function denyIfHidden(Recipe $recipe): void
+    {
+        if (!$recipe->isVisibleTo(...$this->viewer())) {
+            $this->denyAccess(__('Recipe is private and you are not the owner.'));
+        }
+    }
+
+    /**
+     * Refuse recipe ids from a form when the user may not see the recipe. A row that keeps the
+     * recipe it already had is accepted, since that recipe may have become private later.
+     *
+     * @param array $rows Posted rows with a `recipe_id`, after dropForeignIds().
+     * @param iterable|null $existing Current entities for those rows.
+     * @return void
+     * @throws \Cake\Http\Exception\ForbiddenException
+     */
+    protected function denyHiddenRecipes(array $rows, ?iterable $existing = null): void
+    {
+        $current = [];
+        foreach ($existing ?? [] as $entity) {
+            $current[(string)$entity->id] = (string)$entity->recipe_id;
+        }
+        foreach ($rows as $row) {
+            $recipeId = $row['recipe_id'] ?? null;
+            if ($recipeId === null || $recipeId === '') {
+                continue;
+            }
+            $id = $row['id'] ?? null;
+            if (is_scalar($id) && is_scalar($recipeId) && ($current[(string)$id] ?? null) === (string)$recipeId) {
+                continue;
+            }
+            $visible = is_scalar($recipeId) && !$this->fetchTable('Recipes')
+                ->find('visibleTo', ...$this->viewer())
+                ->where(['Recipes.id' => (int)$recipeId])
+                ->all()
+                ->isEmpty();
+            if (!$visible) {
+                $this->denyAccess(__('Recipe is private and you are not the owner.'));
+            }
+        }
     }
 
     /**

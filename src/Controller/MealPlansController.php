@@ -5,6 +5,8 @@ namespace App\Controller;
 
 use App\Controller\AppController;
 use Cake\Event\EventInterface;
+use Cake\Http\Exception\BadRequestException;
+use Cake\Http\Exception\NotFoundException;
 
 class MealPlansController extends AppController
 {
@@ -90,7 +92,7 @@ class MealPlansController extends AppController
      */
     public function view($id = null)
     {
-        $mealPlan = $this->MealPlans->get($id, contain: ['MealNames', 'Recipes', 'Users']);
+        $mealPlan = $this->MealPlans->get($id, contain: ['MealNames', 'Recipes' => $this->visibleRecipes(), 'Users']);
 
         $this->set('mealPlan', $mealPlan);
     }
@@ -107,12 +109,18 @@ class MealPlansController extends AppController
             $mealPlan = $this->MealPlans->newEmptyEntity();
             $mealPlan->mealday = $mealDate;
         } else {
-            $mealPlan = $this->MealPlans->get($id, contain: ['Recipes']);
+            $mealPlan = $this->MealPlans->get($id, contain: ['Recipes' => $this->visibleRecipes()]);
         }
 
         if ($this->request->is(array('post', 'put'))) {
             $requestData = $this->request->getData();
             $allSuccessful = true; // good, until it is bad.
+            // Repeated days are new entries, so they do not get the exception for an unchanged recipe
+            $isRepeated = (int)($requestData['days'] ?? 1) > 1;
+            $this->denyHiddenRecipes(
+                [['id' => $mealPlan->id, 'recipe_id' => $requestData['recipe_id'] ?? null]],
+                $mealPlan->isNew() || $isRepeated ? [] : [$mealPlan],
+            );
             $mealPlan = $this->MealPlans->patchEntity($mealPlan, $requestData, ['associated' => []]);
             if ($mealPlan->isNew()) {
                 $mealPlan->user_id = $this->Authentication->getIdentity()?->get('id');
@@ -170,6 +178,7 @@ class MealPlansController extends AppController
 
     public function addToShoppingList($date)
     {
+        $this->request->allowMethod(['post', 'delete']);
         if ($date == null) {
             throw new BadRequestException(__('Start date not defined'));
         }
@@ -183,6 +192,9 @@ class MealPlansController extends AppController
         $listId = $list->id;
         $listItems = [];
         foreach ($meals as $item) {
+            if ($item->recipe === null) {
+                continue; // became private after it was planned
+            }
             $recipeId = $item->recipe_id;
             $servings = $item->servings;
             if (isset($listItems[$recipeId])) {
@@ -228,8 +240,8 @@ class MealPlansController extends AppController
                 'MealNames' => [
                     'fields' => ['id', 'name']
                 ],
-                'Recipes' => [
-                    'fields' => ['name']
+                'Recipes' => $this->visibleRecipes() + [
+                    'fields' => ['id', 'name']
                 ]
             ])
             //'conditions' => array_merge($this->filterConditions, ['MealPlans.mealday BETWEEN ? AND ?' => [$start,$end]])

@@ -86,7 +86,18 @@ function executeScripts(container) {
 }
 
 function ajaxGet(location, target) {
-    console.log("Starging AJAX Request: " + location);
+    ajaxLoad(location, target, 'GET');
+}
+
+/**
+ * Like ajaxGet, for actions that change data. The server refuses those on GET.
+ */
+function ajaxPost(location, target) {
+    ajaxLoad(location, target, 'POST');
+}
+
+function ajaxLoad(location, target, method) {
+    console.log("Starting AJAX Request: " + location);
     target = (target === undefined) ? "content" : target;
     var targetEl = document.getElementById(target);
     if (!targetEl) return;
@@ -97,9 +108,12 @@ function ajaxGet(location, target) {
         location = baseUrl + location;
     }
 
-    fetch(location, {
-        headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    })
+    var headers = { 'X-Requested-With': 'XMLHttpRequest' };
+    if (method === 'POST') {
+        headers['X-CSRF-Token'] = document.querySelector('meta[name="csrfToken"]').content;
+    }
+
+    fetch(location, { method: method, headers: headers })
     .then(function(response) {
         if (response.status === 403 && response.headers.has('X-Access-Denied')) {
             targetEl.innerHTML = '<div class="alert alert-danger">You are not allowed to do that.</div>';

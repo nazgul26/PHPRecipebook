@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
+use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
+use Cake\Core\Configure;
 use Cake\ORM\Entity;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
@@ -14,6 +16,7 @@ use RuntimeException;
  */
 class AuthorizationTest extends TestCase
 {
+    use ConsoleIntegrationTestTrait;
     use IntegrationTestTrait;
 
     private const OWNER = 101;
@@ -24,6 +27,7 @@ class AuthorizationTest extends TestCase
     private const TABLES = [
         'Users', 'Recipes', 'Ingredients', 'IngredientMappings', 'Units', 'Courses', 'Sources', 'Tags',
         'Restaurants', 'Reviews', 'MealPlans', 'MealNames', 'ShoppingLists', 'ShoppingListIngredients', 'ShoppingListRecipes',
+        'RelatedRecipes', 'Attachments', 'BaseTypes', 'PreparationMethods', 'Locations',
     ];
 
     protected function setUp(): void
@@ -86,7 +90,7 @@ class AuthorizationTest extends TestCase
 
     private function loginAs(int $id): void
     {
-        $this->session(['Auth' => $this->fetchTable('Users')->get($id)]);
+        $this->session(['AuthUserId' => $id]);
     }
 
     private function row(string $table, int $id = 1): Entity
@@ -284,7 +288,7 @@ class AuthorizationTest extends TestCase
         $this->assertSame(1, $this->row('IngredientMappings')->recipe_id);
         $this->assertEquals(1, $this->row('IngredientMappings')->quantity);
 
-        $this->get('/recipes/remove-ingredient-mapping/2/1');
+        $this->post('/recipes/remove-ingredient-mapping/2/1');
         $this->assertResponseCode(404);
         $this->assertTrue($this->fetchTable('IngredientMappings')->exists(['id' => 1]));
     }
@@ -306,7 +310,7 @@ class AuthorizationTest extends TestCase
     public function testOwnShoppingListAndMealPlanStillWork(): void
     {
         $this->loginAs(self::OWNER);
-        $this->get('/shopping-lists/add-recipe/0/1/2');
+        $this->post('/shopping-lists/add-recipe/0/1/2');
         $this->assertRedirect();
         $this->assertTrue($this->fetchTable('ShoppingListRecipes')->exists(['recipe_id' => 1, 'user_id' => self::OWNER]));
 
@@ -325,12 +329,12 @@ class AuthorizationTest extends TestCase
     {
         $this->post('/users/login', ['username' => $username, 'password' => $password]);
         // Carry the login over to the next request, as a browser does
-        $this->session(['Auth' => $_SESSION['Auth'] ?? null]);
+        $this->session(['AuthUserId' => $_SESSION['AuthUserId'] ?? null]);
     }
 
     private function currentUserId(): ?int
     {
-        return $this->_session['Auth']?->get('id');
+        return $this->_session['AuthUserId'];
     }
 
     public function testNewAuthorLogsInAndCannotEditAnothersRecipe(): void
@@ -375,7 +379,7 @@ class AuthorizationTest extends TestCase
     {
         $this->loginAs(self::OWNER);
         $this->post('/users/edit/101', $this->profile(['password1' => 'fresh', 'password2' => 'fresh']));
-        $this->session(['Auth' => null]);
+        $this->session(['AuthUserId' => null]);
         $this->login('changed', 'fresh');
         $this->assertSame(self::OWNER, $this->currentUserId());
 
@@ -383,9 +387,273 @@ class AuthorizationTest extends TestCase
             ['reset_token' => 'abc', 'reset_time' => date('Y-m-d H:i:s')],
             ['id' => self::OTHER],
         );
-        $this->session(['Auth' => null]);
+        $this->session(['AuthUserId' => null]);
         $this->post('/users/reset-link/abc', ['password1' => 'again', 'password2' => 'again']);
         $this->login('user102', 'again');
         $this->assertSame(self::OTHER, $this->currentUserId());
+    }
+
+    /**
+     * Gives the private recipe (2, "Stew") everything needed to turn up on each page.
+     */
+    private function preparePrivateRecipe(): void
+    {
+        $this->insert('BaseTypes', ['id' => 1, 'name' => 'Beef']);
+        $this->insert('PreparationMethods', ['id' => 1, 'name' => 'Slow cooker']);
+        $this->fetchTable('Recipes')->updateAll(
+            ['course_id' => 1, 'base_type_id' => 1, 'preparation_method_id' => 1, 'directions' => 'Secret steps'],
+            ['id' => 2],
+        );
+        $this->insert('IngredientMappings', ['id' => 2, 'recipe_id' => 2, 'ingredient_id' => 1, 'quantity' => 40,
+            'unit_id' => 1, 'optional' => false, 'sort_order' => 0, 'qualifier' => 'hidden', 'note' => '']);
+        $this->insert('RelatedRecipes', ['id' => 1, 'parent_id' => 1, 'recipe_id' => 2, 'required' => true, 'sort_order' => 0]);
+    }
+
+    public static function recipeLists(): array
+    {
+        return array_map(fn($url) => [$url], [
+            '/recipes', '/recipes/find-by-base/1', '/recipes/find-by-course/1', '/recipes/find-by-prep-method/1',
+            '/recipes/search?term=ste', '/recipes/search', '/recipes/auto-complete-search?term=ste', '/recipes/view/1',
+        ]);
+    }
+
+    #[DataProvider('recipeLists')]
+    public function testPrivateRecipeOnlyListedForOwnerAndEditors(string $url): void
+    {
+        $this->preparePrivateRecipe();
+        foreach ([null, self::OWNER] as $user) {
+            $this->session(['AuthUserId' => $user]);
+            $this->get($url);
+            $this->assertResponseOk();
+            $this->assertResponseNotContains('Stew');
+            $this->assertResponseNotContains('Secret steps');
+        }
+        foreach ([self::OTHER, self::EDITOR, self::ADMIN] as $user) {
+            $this->loginAs($user);
+            $this->get($url);
+            $this->assertResponseOk();
+            $this->assertResponseContains('Stew');
+        }
+    }
+
+    public function testFindByIngredientHidesPrivateRecipe(): void
+    {
+        $this->preparePrivateRecipe();
+        $this->loginAs(self::OWNER);
+        $this->post('/recipes/contains', ['data' => [1]]);
+        $this->assertResponseContains('Soup');
+        $this->assertResponseNotContains('Stew');
+        $this->loginAs(self::OTHER);
+        $this->post('/recipes/contains', ['data' => [1]]);
+        $this->assertResponseContains('Stew');
+    }
+
+    public function testSidebarCountsHidePrivateRecipe(): void
+    {
+        $this->preparePrivateRecipe();
+        $this->get('/recipe-link-box');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('(1)');
+        $this->loginAs(self::OTHER);
+        $this->get('/recipe-link-box');
+        $this->assertResponseContains('(1)');
+    }
+
+    public function testReviewsOfPrivateRecipeAreHidden(): void
+    {
+        // The developer error page prints call arguments, the recipe included
+        Configure::write('debug', false);
+        $this->insert('Reviews', ['id' => 2, 'user_id' => self::OWNER, 'recipe_id' => 2, 'comments' => 'yum', 'rating' => 5]);
+        $this->loginAs(self::OWNER);
+        foreach (['/reviews/index/2', '/reviews/view/2', '/reviews/edit/2'] as $url) {
+            $this->get($url);
+            $this->assertResponseCode(403);
+            $this->assertResponseNotContains('Stew');
+        }
+        $this->loginAs(self::OTHER);
+        $this->get('/reviews/edit/2');
+        $this->assertResponseOk();
+    }
+
+    public function testCannotAddPrivateRecipe(): void
+    {
+        $this->loginAs(self::OWNER);
+        $this->post('/shopping-lists/add-recipe/0/2/2');
+        $this->assertResponseCode(403);
+        $this->post('/shopping-lists/add-recipe/0/999/2');
+        $this->assertResponseCode(404);
+        $this->post('/shopping-lists', ['id' => 1, 'name' => 'DEFAULT', 'shopping_list_recipes' => [
+            ['recipe_id' => 2, 'servings' => 2],
+        ]]);
+        $this->assertResponseCode(403);
+        $this->assertSame(0, $this->fetchTable('ShoppingListRecipes')->find()->count());
+
+        $meal = ['mealday' => '2030-02-01', 'meal_name_id' => 1, 'recipe_id' => 2, 'servings' => 2, 'days' => 1];
+        $this->post('/meal-plans/edit/undefined/2030-02-01', $meal);
+        $this->assertResponseCode(403);
+        $this->post('/meal-plans/edit/1/2030-01-01', $meal);
+        $this->assertResponseCode(403);
+        $this->assertFalse($this->fetchTable('MealPlans')->exists(['recipe_id' => 2]));
+
+        $this->post('/recipes/edit/1', ['name' => 'Soup', 'private' => '0', 'related_recipes' => [
+            ['recipe_id' => 2, 'required' => 1, 'sort_order' => 0],
+        ]]);
+        $this->assertResponseCode(403);
+        $this->assertSame(0, $this->fetchTable('RelatedRecipes')->find()->count());
+    }
+
+    public function testRecipeThatBecamePrivateIsAPlaceholderInShoppingList(): void
+    {
+        $this->preparePrivateRecipe();
+        $this->insert('ShoppingListRecipes', ['id' => 1, 'shopping_list_id' => 1, 'recipe_id' => 2, 'servings' => 2,
+            'user_id' => self::OWNER]);
+        $this->insert('ShoppingListRecipes', ['id' => 2, 'shopping_list_id' => 1, 'recipe_id' => 1, 'servings' => 2,
+            'user_id' => self::OWNER]);
+        $this->loginAs(self::OWNER);
+        $this->get('/shopping-lists');
+        $this->assertResponseOk();
+        $this->assertResponseContains('(private recipe)');
+        $this->assertResponseContains('Soup');
+        $this->assertResponseNotContains('Stew');
+
+        // The list only shows ingredients that have a store section
+        $this->insert('Locations', ['id' => 1, 'name' => 'Spices']);
+        $this->fetchTable('Ingredients')->updateAll(['location_id' => 1], ['id' => 1]);
+        // 1 of its own + 1 from Soup, without the 40 from Stew
+        $this->get('/shopping-lists/select/1');
+        $this->assertResponseOk();
+        $this->assertSame(2.0, (float)$this->viewVariable('list')[0][0]->quantity);
+
+        $this->post('/shopping-lists', ['id' => 1, 'name' => 'DEFAULT', 'shopping_list_recipes' => [
+            ['id' => 1, 'recipe_id' => 2, 'servings' => 3],
+        ]]);
+        $this->assertRedirect();
+        $this->assertSame(3, $this->row('ShoppingListRecipes')->servings);
+
+        $this->post('/shopping-lists/delete-recipe/1/2');
+        $this->assertRedirect();
+        $this->assertFalse($this->fetchTable('ShoppingListRecipes')->exists(['id' => 1]));
+    }
+
+    public function testRecipeThatBecamePrivateIsAPlaceholderInMealPlan(): void
+    {
+        $this->fetchTable('MealPlans')->updateAll(['recipe_id' => 2], ['id' => 1]);
+        $this->loginAs(self::OWNER);
+        foreach (['/meal-plans/index/01-01-2030', '/meal-plans/edit/1/2030-01-01'] as $url) {
+            $this->get($url);
+            $this->assertResponseOk();
+            $this->assertResponseContains('(private recipe)');
+            $this->assertResponseNotContains('Stew');
+        }
+        $this->post('/meal-plans/add-to-shopping-list/01-01-2030');
+        $this->assertRedirect();
+        $this->assertSame(0, $this->fetchTable('ShoppingListRecipes')->find()->count());
+
+        $meal = ['mealday' => '2030-01-02', 'meal_name_id' => 1, 'recipe_id' => 2, 'servings' => 2, 'days' => 1];
+        $this->post('/meal-plans/edit/1/2030-01-01', $meal);
+        $this->assertResponseOk();
+        $this->assertSame('2030-01-02', $this->row('MealPlans')->mealday->format('Y-m-d'));
+        $this->post('/meal-plans/edit/1/2030-01-02', ['days' => 3] + $meal);
+        $this->assertResponseCode(403);
+        $this->post('/meal-plans/delete/1');
+        $this->assertFalse($this->fetchTable('MealPlans')->exists(['id' => 1]));
+    }
+
+    public function testRecipeThatBecamePrivateIsAPlaceholderInRelatedRecipes(): void
+    {
+        $this->preparePrivateRecipe();
+        $this->loginAs(self::OWNER);
+        $this->get('/recipes/edit/1');
+        $this->assertResponseOk();
+        $this->assertResponseContains('(private recipe)');
+        $this->assertResponseNotContains('Stew');
+        $this->assertResponseNotContains('Secret steps');
+
+        $this->post('/recipes/edit/1', ['name' => 'Soup 2', 'private' => '0', 'related_recipes' => [
+            ['id' => 1, 'recipe_id' => 2, 'required' => 1, 'sort_order' => 0],
+        ]]);
+        $this->assertResponseOk();
+        $this->assertSame('Soup 2', $this->row('Recipes')->name);
+        $this->post('/recipes/remove-recipe-mapping/1/1');
+        $this->assertResponseOk();
+        $this->assertFalse($this->fetchTable('RelatedRecipes')->exists(['id' => 1]));
+    }
+
+    public function testDinnerReminderLeavesOutPrivateRecipe(): void
+    {
+        $this->fetchTable('Users')->updateAll(['dinner_reminders_enabled' => true], ['id' => self::OWNER]);
+        $tomorrow = date('Y-m-d', strtotime('tomorrow'));
+        $this->fetchTable('MealPlans')->updateAll(['mealday' => $tomorrow], ['id' => 1]);
+        $this->insert('MealPlans', ['id' => 2, 'user_id' => self::OWNER, 'mealday' => $tomorrow, 'meal_name_id' => 1,
+            'recipe_id' => 2, 'servings' => 2]);
+        $this->exec('send_dinner_reminders --dry-run');
+        $this->assertExitSuccess();
+        $this->assertOutputContains('Soup');
+        $this->assertOutputNotContains('Stew');
+    }
+
+    public static function changes(): array
+    {
+        return array_map(fn($row) => [$row[0], $row[1], $row[2]], [
+            ['/recipes/remove-ingredient-mapping/1/1', 'IngredientMappings', -1],
+            ['/recipes/remove-recipe-mapping/1/1', 'RelatedRecipes', -1],
+            ['/recipes/delete-attachment/1/1', 'Attachments', -1],
+            ['/shopping-lists/add-recipe/1/1/2', 'ShoppingListRecipes', 1],
+            ['/shopping-lists/add-ingredient/1/1', 'ShoppingListIngredients', 1],
+            ['/shopping-lists/delete-recipe/1/1', 'ShoppingListRecipes', -1],
+            ['/shopping-lists/delete-ingredient/1/1', 'ShoppingListIngredients', -1],
+            ['/shopping-lists/clear', 'ShoppingListIngredients', -1],
+            ['/meal-plans/add-to-shopping-list/01-01-2030', 'ShoppingListRecipes', 1],
+        ]);
+    }
+
+    #[DataProvider('changes')]
+    public function testChangesNeedPostAndToken(string $url, string $table, int $difference): void
+    {
+        $this->preparePrivateRecipe();
+        $this->insert('Attachments', ['id' => 1, 'recipe_id' => 1, 'name' => 'Photo', 'attachment' => 'none.jpg']);
+        $this->insert('ShoppingListRecipes', ['id' => 1, 'shopping_list_id' => 1, 'recipe_id' => 1, 'servings' => 2,
+            'user_id' => self::OWNER]);
+        $count = fn() => $this->fetchTable($table)->find()->count();
+        $before = $count();
+        $this->loginAs(self::OWNER);
+
+        $this->get($url);
+        $this->assertResponseCode(405);
+        $this->assertSame($before, $count());
+
+        $this->_csrfToken = false;
+        $this->post($url);
+        $this->assertResponseCode(403);
+        $this->assertSame($before, $count());
+
+        $this->enableCsrfToken();
+        $this->post($url);
+        $this->assertLessThan(400, $this->_response->getStatusCode());
+        $this->assertSame($before + $difference, $count());
+    }
+
+    public function testRoleChangeAppliesToOpenSessions(): void
+    {
+        $users = $this->fetchTable('Users');
+        $this->loginAs(self::ADMIN);
+        $this->get('/users');
+        $this->assertResponseOk();
+        $users->updateAll(['access_level' => 30], ['id' => self::ADMIN]);
+        $this->get('/users');
+        $this->assertResponseCode(403);
+        $this->get('/recipes/view/2');
+        $this->assertResponseCode(403);
+
+        $users->deleteAll(['id' => self::ADMIN]);
+        $this->get('/meal-plans');
+        $this->assertRedirectContains('/users/login');
+    }
+
+    public function testSessionFromOlderVersionMeansLoginNotError(): void
+    {
+        $this->session(['Auth' => $this->row('Users', self::ADMIN)]);
+        $this->get('/users');
+        $this->assertRedirectContains('/users/login');
     }
 }

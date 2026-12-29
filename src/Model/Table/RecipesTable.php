@@ -1,7 +1,7 @@
 <?php
 namespace App\Model\Table;
 
-use Cake\ORM\Query;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -74,6 +74,28 @@ class RecipesTable extends Table
             'joinTable' => 'recipe_tags',
             'saveStrategy' => 'replace',
         ]);
+    }
+
+    /**
+     * Only recipes the viewer may see. Recipe::isVisibleTo() is the same rule for a loaded recipe.
+     *
+     * @param \Cake\ORM\Query\SelectQuery $query The query.
+     * @param int|null $userId The viewer, null for a visitor.
+     * @param bool $isEditor Whether the viewer has editor rights.
+     * @return \Cake\ORM\Query\SelectQuery
+     */
+    public function findVisibleTo(SelectQuery $query, ?int $userId, bool $isEditor): SelectQuery
+    {
+        if ($isEditor) {
+            return $query;
+        }
+
+        $visible = [[$this->aliasField('private') => false]];
+        if ($userId !== null) {
+            $visible[] = [$this->aliasField('user_id') => $userId];
+        }
+
+        return $query->where(['OR' => $visible]);
     }
 
     /**

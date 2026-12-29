@@ -103,9 +103,12 @@ class ShoppingListsTable extends Table
         return $list ? $list->id : null;
     }
     
-    public function getList($userId, $listId=null) {
+    public function getList($userId, $listId = null, bool $isEditor = false) {
         $containOptions = [
+            // A recipe that became private loads as null, but its row stays so it can be removed
             'ShoppingListRecipes.Recipes' => [
+                'finder' => ['visibleTo' => ['userId' => $userId, 'isEditor' => $isEditor]],
+                'joinType' => 'LEFT',
                 'fields' => ['id', 'name', 'serving_size']
             ],
             'ShoppingListIngredients.Ingredients' //TODO: ADD ASSOCIATION
@@ -155,7 +158,7 @@ class ShoppingListsTable extends Table
      * Get list of ingredients with details.  Loads the current shopping list of the logged
      *  in user.
      */
-    public function getAllIngredients($listId, $userId) {
+    public function getAllIngredients($listId, $userId, bool $isEditor = false) {
         return $this->find()
             ->where(['ShoppingLists.id' => $listId, 'ShoppingLists.user_id' => $userId])
             ->contain([
@@ -171,6 +174,8 @@ class ShoppingListsTable extends Table
                 'ShoppingListRecipes' => [
                     'fields' => ['servings', 'shopping_list_id'],
                     'Recipes' => [
+                        'finder' => ['visibleTo' => ['userId' => $userId, 'isEditor' => $isEditor]],
+                        'joinType' => 'LEFT',
                         'fields' => ['id', 'name', 'serving_size'],
                         'IngredientMappings' => [
                             'fields' => ['recipe_id', 'quantity'],
@@ -200,6 +205,9 @@ class ShoppingListsTable extends Table
         }
         foreach ($list->shopping_list_recipes as $recipeInList) {
             $recipeDetail = $recipeInList->recipe;
+            if ($recipeDetail === null) {
+                continue; // became private after it was added
+            }
             $scaling = $recipeInList->servings / $recipeDetail->serving_size;
             foreach ($recipeDetail->ingredient_mappings as $mapping) {
                 $ingredients = $this->combineIngredient($ingredients, $mapping, $scaling);

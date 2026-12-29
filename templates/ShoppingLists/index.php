@@ -23,7 +23,8 @@ $shoppingListId = isset($shoppingList->id) ? $shoppingList->id : "";
                 minLength: 1,
                 autoFocus: true,
                 select: function(event, ui) {
-                    ajaxGet("<?= $baseUrl ?>ShoppingLists/addRecipe/<?= $shoppingListId ?>/" + ui.item.id + "/" + ui.item.servings);
+                    if (!ui.item.id) return false;
+                    ajaxPost("<?= $baseUrl ?>ShoppingLists/addRecipe/<?= $shoppingListId ?>/" + ui.item.id + "/" + ui.item.servings);
                     recipeAC.value = '';
                     return false;
                 }
@@ -37,7 +38,8 @@ $shoppingListId = isset($shoppingList->id) ? $shoppingList->id : "";
                 minLength: 1,
                 autoFocus: true,
                 select: function(event, ui) {
-                    ajaxGet("<?= $baseUrl ?>ShoppingLists/addIngredient/<?= $shoppingListId ?>/" + ui.item.id);
+                    if (!ui.item.id) return false;
+                    ajaxPost("<?= $baseUrl ?>ShoppingLists/addIngredient/<?= $shoppingListId ?>/" + ui.item.id);
                     ingredientAC.value = '';
                     return false;
                 }
@@ -80,7 +82,7 @@ $shoppingListId = isset($shoppingList->id) ? $shoppingList->id : "";
 
 <h2><?= __('Shopping List') ?></h2>
 <div class="actions-bar">
-    <?= $this->Html->link(__('Clear List'), array('action' => 'clear'), array('class' => 'btn btn-outline-primary btn-sm ajaxLink')) ?>
+    <?= $this->Form->postLink(__('Clear List'), array('action' => 'clear'), array('class' => 'btn btn-outline-primary btn-sm')) ?>
     <?php if ($isAdmin) : ?>
     <?= $this->Html->link(__('List Stores'), array('controller' => 'stores', 'action' => 'index'), array('class' => 'btn btn-outline-primary btn-sm ajaxLink')) ?>
     <?php endif; ?>
@@ -122,23 +124,26 @@ $shoppingListId = isset($shoppingList->id) ? $shoppingList->id : "";
         <tbody class="gridContent">
         <?php
         for ($mapIndex = 0; $mapIndex < $recipeCount; $mapIndex++) {
-            $recipeName = $shoppingList->shopping_list_recipes[$mapIndex]->recipe->name;
-            $recipeId = $shoppingList->shopping_list_recipes[$mapIndex]->recipe->id;
+            // Null when the owner made the recipe private after it was added
+            $recipe = $shoppingList->shopping_list_recipes[$mapIndex]->recipe;
+            $recipeName = $recipe->name ?? __('(private recipe)');
         ?>
         <tr>
             <td class="actions">
-                <?= $this->Html->link(__('View'), array('controller' => 'recipes', 'action' => 'view', $recipeId), array('class' => 'ajaxLink')) ?>
-                <?= $this->Html->link(__('Edit'), array('controller' => 'recipes', 'action' => 'edit', $recipeId), array('class' => 'ajaxLink')) ?>
-                <?= $this->Html->link(__('Delete'), array('action' => 'deleteRecipe',
+                <?php if ($recipe) : ?>
+                <?= $this->Html->link(__('View'), array('controller' => 'recipes', 'action' => 'view', $recipe->id), array('class' => 'ajaxLink')) ?>
+                <?= $this->Html->link(__('Edit'), array('controller' => 'recipes', 'action' => 'edit', $recipe->id), array('class' => 'ajaxLink')) ?>
+                <?php endif; ?>
+                <?= $this->Form->postLink(__('Delete'), array('action' => 'deleteRecipe',
                         $shoppingListId,
                         $shoppingList->shopping_list_recipes[$mapIndex]['recipe_id']),
-                        ['confirm' => __('Are you sure you want to remove {0}?', $recipeName)]) ?>
+                        ['block' => true, 'confirm' => __('Are you sure you want to remove {0}?', $recipeName)]) ?>
                 <?= $this->Form->hidden('shopping_list_recipes.' . $mapIndex . '.id') ?>
                 <?= $this->Form->hidden('shopping_list_recipes.' . $mapIndex . '.recipe_id') ?>
                 <?= $this->Form->hidden('shopping_list_recipes.' . $mapIndex . '.shopping_list_id') ?>
             </td>
-            <td><?= $recipeName ?></td>
-            <td><?= $shoppingList->shopping_list_recipes[$mapIndex]->recipe->serving_size ?></td>
+            <td><?= h($recipeName) ?></td>
+            <td><?= $recipe?->serving_size ?></td>
             <td><?= $this->Form->control('shopping_list_recipes.' . $mapIndex . '.servings', array('label' => false)) ?></td>
         </tr>
         <?php } ?>
@@ -168,9 +173,9 @@ $shoppingListId = isset($shoppingList->id) ? $shoppingList->id : "";
         <tr>
             <td class="actions">
                 <?= $this->Html->link(__('Edit'), array('controller' => 'ingredients', 'action' => 'edit', $ingredientId), array('class' => 'ajaxLink')) ?>
-                <?= $this->Html->link(__('Delete'), array('action' => 'deleteIngredient',
+                <?= $this->Form->postLink(__('Delete'), array('action' => 'deleteIngredient',
                    $shoppingList->id,
-                   $ingredientItemId), ['class' => 'ajaxLink', 'confirm' => __('Are you sure you want to remove {0}?', $ingredientName)]) ?>
+                   $ingredientItemId), ['block' => true, 'confirm' => __('Are you sure you want to remove {0}?', $ingredientName)]) ?>
             </td>
             <td>
                 <?= $this->Form->hidden('shopping_list_ingredients.' . $mapIndex . '.id') ?>
@@ -191,6 +196,7 @@ $shoppingListId = isset($shoppingList->id) ? $shoppingList->id : "";
         echo $this->Form->hidden('name');
     ?>
     <?= $this->Form->end() ?>
+    <?= $this->fetch('postLink') // forms for the delete links above, which cannot be nested ?>
     <div class="d-flex gap-2 mt-3">
         <button class="btn btn-primary" save-list><i class="bi bi-save"></i> <?= __('Save') ?></button>
         <button class="btn btn-secondary" go-shopping><i class="bi bi-cart"></i> <?= __('Start Shopping') ?></button>

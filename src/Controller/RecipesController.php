@@ -57,7 +57,7 @@ class RecipesController extends AppController
 
     public function index()
     {
-        $query = $this->Recipes->find()
+        $query = $this->Recipes->find('visibleTo', ...$this->viewer())
             ->contain($this->indexContains)
             ->where($this->filterConditions)
             ->orderBy(['Recipes.name' => 'ASC']);
@@ -90,7 +90,9 @@ class RecipesController extends AppController
                 'sort' => ['IngredientMappings.sort_order' => 'ASC']
             ],
             'RelatedRecipes' => [
+                // The inner join leaves out related recipes the viewer may not see
                 'Recipes' => [
+                    'finder' => ['visibleTo' => $this->viewer()],
                     'fields' => ['id', 'name', 'directions'],
                         'IngredientMappings' => [
                             'Ingredients' => [
@@ -108,12 +110,7 @@ class RecipesController extends AppController
         ]);
 
         // Keep Private recipes Private
-        $identity = $this->Authentication->getIdentity();
-        $user = $identity ? $identity->getOriginalData()->toArray() : null;
-        $usersTable = $this->fetchTable('Users');
-        if (!$usersTable->isEditor($user) && $recipe->private && $recipe->user_id !== $identity?->get('id')) {
-            $this->denyAccess(__('Recipe is private and you are not the owner.'));
-        }
+        $this->denyIfHidden($recipe);
 
         $this->set('recipe', $recipe);
         $this->set('servings', $servings);
@@ -150,7 +147,7 @@ class RecipesController extends AppController
                     'sort' => ['IngredientMappings.sort_order' => 'ASC']
                 ],
                 'RelatedRecipes' => [
-                    'Recipes' => [
+                    'Recipes' => $this->visibleRecipes() + [
                         'fields' => ['id', 'name', 'directions'],
                             'IngredientMappings' => [
                                 'Ingredients' => [
@@ -177,6 +174,7 @@ class RecipesController extends AppController
             foreach (['ingredient_mappings', 'related_recipes', 'attachments'] as $field) {
                 $data = $this->dropForeignIds($data, $field, $recipe->get($field));
             }
+            $this->denyHiddenRecipes($data['related_recipes'] ?? [], $recipe->get('related_recipes'));
             $recipe = $this->Recipes->patchEntity($recipe, $data, [
                 'associated' => ['IngredientMappings', 'RelatedRecipes', 'Attachments'],
             ]);
@@ -229,6 +227,7 @@ class RecipesController extends AppController
 
     public function removeIngredientMapping($recipeId, $mappingId)
     {
+        $this->request->allowMethod(['post', 'delete']);
         $entity = $this->Recipes->IngredientMappings->find()
             ->where(['id' => $mappingId, 'recipe_id' => $recipeId])
             ->firstOrFail();
@@ -241,6 +240,7 @@ class RecipesController extends AppController
 
     public function removeRecipeMapping($recipeId, $mappingId)
     {
+        $this->request->allowMethod(['post', 'delete']);
         $entity = $this->Recipes->RelatedRecipes->find()
             ->where(['id' => $mappingId, 'parent_id' => $recipeId])
             ->firstOrFail();
@@ -253,6 +253,7 @@ class RecipesController extends AppController
 
     public function deleteAttachment($recipeId, $id)
     {
+        $this->request->allowMethod(['post', 'delete']);
         $image = $this->Recipes->Attachments->find()
             ->where(['id' => $id, 'recipe_id' => $recipeId])
             ->firstOrFail();
@@ -267,7 +268,7 @@ class RecipesController extends AppController
     public function findByBase($baseId)
     {
         $this->filterConditions['Recipes.base_type_id'] = $baseId;
-        $query = $this->Recipes->find()
+        $query = $this->Recipes->find('visibleTo', ...$this->viewer())
             ->contain($this->indexContains)
             ->where($this->filterConditions);
         $recipes = $this->paginate($query);
@@ -279,7 +280,7 @@ class RecipesController extends AppController
     public function findByCourse($courseId)
     {
         $this->filterConditions['Recipes.course_id'] = $courseId;
-        $query = $this->Recipes->find()
+        $query = $this->Recipes->find('visibleTo', ...$this->viewer())
             ->contain($this->indexContains)
             ->where($this->filterConditions);
         $recipes = $this->paginate($query);
@@ -291,7 +292,7 @@ class RecipesController extends AppController
     public function findByPrepMethod($methodId)
     {
         $this->filterConditions['Recipes.preparation_method_id'] = $methodId;
-        $query = $this->Recipes->find()
+        $query = $this->Recipes->find('visibleTo', ...$this->viewer())
             ->contain($this->indexContains)
             ->where($this->filterConditions);
         $recipes = $this->paginate($query);
@@ -305,11 +306,11 @@ class RecipesController extends AppController
         $term = $this->request->getQuery('term');
         if ($term) {
             $conditions = array_merge($this->filterConditions, ['LOWER(Recipes.name) LIKE' => '%' . trim(strtolower($term)) . '%']);
-            $query = $this->Recipes->find()
+            $query = $this->Recipes->find('visibleTo', ...$this->viewer())
                 ->contain($this->indexContains)
                 ->where($conditions);
         } else {
-            $query = $this->Recipes->find()
+            $query = $this->Recipes->find('visibleTo', ...$this->viewer())
                 ->where($this->filterConditions);
         }
         $recipes = $this->paginate($query);
@@ -404,7 +405,7 @@ class RecipesController extends AppController
         $searchResults = [];
         $term = $this->request->getQuery('term');
         if ($term) {
-            $recipes = $this->Recipes->find()
+            $recipes = $this->Recipes->find('visibleTo', ...$this->viewer())
                 ->select(['Recipes.id', 'Recipes.name', 'Recipes.serving_size'])
                 ->contain(['Courses' => ['fields' => ['id', 'name']]])
                 ->where(array_merge($this->filterConditions, ['LOWER(Recipes.name) LIKE ' => '%' . trim(strtolower($term)) . '%']));
@@ -437,14 +438,15 @@ class RecipesController extends AppController
             foreach ($ingredients["data"] as $ingredientId) {
                 array_push($filter, ['IngredientMappings.ingredient_id' => $ingredientId]);
             }
-            $query = $this->Recipes->find()
+            $query = $this->Recipes->find('visibleTo', ...$this->viewer())
                 ->select([
                 'id',
                 'name',
+                'user_id',
                 'matches' => "count(*)"])
                 ->innerJoinWith('IngredientMappings')
             ->where(['OR' => $filter])
-            ->groupBy(['Recipes.id', 'Recipes.name'])
+            ->groupBy(['Recipes.id', 'Recipes.name', 'Recipes.user_id'])
             ->orderBy(["matches" => "DESC"])
             ->limit(20);
 

@@ -151,7 +151,18 @@ class Application extends BaseApplication implements AuthenticationServiceProvid
 
         // Session comes after the form, otherwise logging in while already logged in would
         // ignore the submitted username and password
-        $authenticationService->loadAuthenticator('Authentication.Session');
+        // Only the id is kept in the session. The user is loaded on every request, so a changed
+        // role or a deleted account takes effect at once.
+        $authenticationService->loadAuthenticator('Authentication.PrimaryKeySession', [
+            // Not the default `Auth`: sessions from older versions hold a whole user there
+            'sessionKey' => 'AuthUserId',
+            'identifier' => [
+                'Authentication.Token' => [
+                    'tokenField' => 'id',
+                    'dataField' => 'key',
+                ],
+            ],
+        ]);
 
         return $authenticationService;
     }

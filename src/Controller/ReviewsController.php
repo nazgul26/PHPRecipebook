@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Controller\AppController;
-use Cake\Event\EventInterface;
+use Cake\Http\Exception\NotFoundException;
 
 /**
  * Reviews Controller
@@ -33,6 +33,7 @@ class ReviewsController extends AppController
 
         $recipesTable = $this->fetchTable('Recipes');
         $recipe = $recipesTable->get($recipeId);
+        $this->denyIfHidden($recipe);
 
         $query = $this->Reviews->find()
             ->contain(['Recipes', 'Users'])
@@ -45,6 +46,7 @@ class ReviewsController extends AppController
     public function view($id = null)
     {
         $review = $this->Reviews->get($id, contain: ['Recipes', 'Users']);
+        $this->denyIfHidden($review->recipe);
 
         $this->set('review', $review);
     }
@@ -60,6 +62,7 @@ class ReviewsController extends AppController
 
         $recipesTable = $this->fetchTable('Recipes');
         $recipe = $recipesTable->get($recipeId);
+        $this->denyIfHidden($recipe);
 
         if ($id == null) {
             $review = $this->Reviews->newEmptyEntity();

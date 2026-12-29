@@ -210,9 +210,9 @@ $baseUrl = Router::url('/');
                     <?= $this->Form->hidden('attachments.' . $imageIndex . '.id') ?>
                     <div class="media-image-wrap">
                         <img src="<?= $baseUrl ?>files/Attachments/attachment/<?= h($imageName) ?>" alt="<?= h($imageCaption) ?>"/>
-                        <?= $this->Html->link('<i class="bi bi-trash3"></i>', ['action' => 'deleteAttachment', $recipeId, $imageId],
+                        <?= $this->Form->postLink('<i class="bi bi-trash3"></i>', ['action' => 'deleteAttachment', $recipeId, $imageId],
                             ['class' => 'media-delete-btn', 'escape' => false, 'title' => __('Delete image'),
-                             'onclick' => "return confirm('" . __('Are you sure you want to delete this image?') . "');"]) ?>
+                             'block' => true, 'confirm' => __('Are you sure you want to delete this image?')]) ?>
                     </div>
                     <?= $this->Form->text('attachments.' . $imageIndex . '.name', [
                         'value' => $imageCaption,
@@ -269,7 +269,12 @@ $baseUrl = Router::url('/');
                     $currentSortOrder = __("Unknown");
                     $extraItem = true;
                     $itemId = "";
+                    $nameOptions = ['label' => false, 'escape' => false, 'type' => 'ui-widget'];
                     if ($mapIndex < $relatedCount) {
+                        // After a save the names come from the posted form instead
+                        if ($this->getRequest()->is('get') && !isset($recipe->related_recipes[$mapIndex]->recipe)) {
+                            $nameOptions['value'] = __('(private recipe)');
+                        }
                         $itemId = $recipe->related_recipes[$mapIndex]->id;
                         $currentSortOrder = $recipe->related_recipes[$mapIndex]->sort_order;
                         $extraItem = false;
@@ -290,7 +295,7 @@ $baseUrl = Router::url('/');
                         <?= $this->Form->hidden('related_recipes.' . $mapIndex . '.parent_id') ?>
                         <?= $this->Form->hidden('related_recipes.' . $mapIndex . '.recipe_id') ?>
                         <?= $this->Form->hidden('related_recipes.' . $mapIndex . '.sort_order') ?>
-                        <?= $this->Form->control('related_recipes.' . $mapIndex . '.recipe.name', ['label' => false, 'escape' => false, 'type' => 'ui-widget']) ?></td>
+                        <?= $this->Form->control('related_recipes.' . $mapIndex . '.recipe.name', $nameOptions) ?></td>
                     <td><?= $this->Form->control('related_recipes.' . $mapIndex . '.required', ['label' => false]) ?></td>
                 </tr>
                 <?php } ?>
@@ -304,6 +309,7 @@ $baseUrl = Router::url('/');
     </div><!-- /tab-content -->
 
 <?= $this->Form->end() ?>
+<?= $this->fetch('postLink') // forms for the delete links above, which cannot be nested ?>
 </div>
 
 <!-- Note edit modal (inline) -->
@@ -576,9 +582,9 @@ $baseUrl = Router::url('/');
                 if (confirm("<?= __("Are you sure you wish to remove this item?") ?>")) {
                     var itemId = this.getAttribute('data-item-id');
                     if (this.hasAttribute('data-ingredient-delete')) {
-                        ajaxGet(baseUrl + "Recipes/RemoveIngredientMapping/" + recipeId + "/" + itemId, "ingredientDeleteResponse");
+                        ajaxPost(baseUrl + "Recipes/RemoveIngredientMapping/" + recipeId + "/" + itemId, "ingredientDeleteResponse");
                     } else {
-                        ajaxGet(baseUrl + "Recipes/RemoveRecipeMapping/" + recipeId + "/" + itemId, "recipeDeleteResponse");
+                        ajaxPost(baseUrl + "Recipes/RemoveRecipeMapping/" + recipeId + "/" + itemId, "recipeDeleteResponse");
                     }
                     thisRow.remove();
                 }
