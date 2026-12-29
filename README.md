@@ -211,5 +211,8 @@ Add the following line (adjust the path and time as needed):
 
 This will run the job daily at 5:00 PM and log output to `/var/log/dinner_reminders.log`.
 
+# License
 
+PHPRecipebook is licensed under the [GNU General Public License, version 3](LICENSE).
 
+Files that come from the CakePHP application template keep their MIT license, as noted in those files. Installed packages in `vendor` have their own licenses.
