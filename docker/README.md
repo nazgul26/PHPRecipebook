@@ -88,6 +88,10 @@ docker compose:
 The CakePHP seeding process will be executed in a container, using the same
 configuration as the main PHPRecipeBook application.
 
+Run it only once with release 7.0 or older: they insert the data again each time.
+Seeding does not work in release 7.1. Later releases only fill empty tables, so
+running it again is harmless.
+
 ## Serving via HTTPS
 
 The included Dockerfile and compose are configured to serve the application with

@@ -1,12 +1,17 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 use Authentication\PasswordHasher\DefaultPasswordHasher;
 
 /**
  * Users seed.
  */
-class UsersSeed extends AbstractSeed
+class UsersSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'users';
+    }
+
     /**
      * Run Method.
      *
@@ -41,5 +46,6 @@ class UsersSeed extends AbstractSeed
 
         $table = $this->table('users');
         $table->insert($data)->save();
+        $this->advanceIdCounter();
     }
 }

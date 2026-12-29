@@ -1,8 +1,13 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
-class PreparationTimesSeed extends AbstractSeed
+class PreparationTimesSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'preparation_times';
+    }
+
     public function run() : void
     {               
         $data = [

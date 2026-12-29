@@ -1,8 +1,13 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
-class EthnicitiesSeed extends AbstractSeed
+class EthnicitiesSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'ethnicities';
+    }
+
     public function run() : void
     {               
         $data = [

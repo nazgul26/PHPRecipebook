@@ -1,8 +1,13 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
-class UnitsSeed extends AbstractSeed
+class UnitsSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'units';
+    }
+
     public function run() : void
     {               
         $data = [
@@ -37,5 +42,6 @@ class UnitsSeed extends AbstractSeed
         ];
         $table = $this->table('units');
         $table->insert($data)->save();
+        $this->advanceIdCounter();
     }
 }

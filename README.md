@@ -74,7 +74,7 @@ Change the MySQL default password (RBAdm1n$) if your server/ports are exposed to
 
 + Visit the app at http://localhost:8080, login with admin/passwd.
 
-+ When upgrading PHPRecipebook you should save the .env file AND ensure a file called 'CONTAINER_FIRST_STARTUP' exists like it does prior to code update.  This will prevent Seed data from being attempted to be written twice!
++ When upgrading PHPRecipebook you should save the .env file.
 
 Debugging Notes:  
 - Change DEBUG to 'true' if app does not run
@@ -173,6 +173,8 @@ Create your mysql/postgresql Db.  For example 'phprecipebook'.  Then run:
 ./bin/deploy.sh 
 
 From the directory that the app was extracted to.  If you get any db errors double check you .env values.
+
+This creates the tables and adds the starter data, including the login admin/passwd (change the password after your first login).  Run it again after each upgrade: it updates the tables and only adds starter data to tables that are empty.
 
 ### Local Development
 

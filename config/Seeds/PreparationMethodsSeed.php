@@ -1,8 +1,13 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
-class PreparationMethodsSeed extends AbstractSeed
+class PreparationMethodsSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'preparation_methods';
+    }
+
     public function run() : void
     {               
         $data = [

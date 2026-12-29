@@ -40,8 +40,9 @@ services:
     ports:
       - "8080:8080"
 
+    # --no-lock: the application files are read-only in the image
     post_start:
-      - command: ["/var/www/html/bin/cake", "migrations", "migrate"]
+      - command: ["/var/www/html/bin/cake", "migrations", "migrate", "--no-lock"]
 
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/"]
@@ -54,7 +55,16 @@ services:
     profiles: ["no-service"]
     <<: *php-app
 
-    entrypoint: ["/var/www/html/bin/cake", "migrations", "seed"]
+    # Release 7.0 only has the older "migrations seed" command
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if /var/www/html/bin/cake seeds run --help >/dev/null 2>&1; then
+          exec /var/www/html/bin/cake seeds run --yes
+        else
+          exec /var/www/html/bin/cake migrations seed
+        fi
     depends_on:
       php:
         condition: service_healthy
@@ -95,7 +105,8 @@ services:
       POSTGRES_DB: phprecipebook
 
     volumes:
-      - phprecipebook:/var/lib/postgresql/data
+      # PostgreSQL 18 and later need the volume here, not on the data subdirectory
+      - phprecipebook:/var/lib/postgresql
       # To customize the postgresql configuration
       #-  "$PWD/my-postgres.conf":/etc/postgresql/postgresql.conf
 

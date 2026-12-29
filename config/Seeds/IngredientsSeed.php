@@ -1,11 +1,16 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
 /**
  * Ingredients seed.
  */
-class IngredientsSeed extends AbstractSeed
+class IngredientsSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'ingredients';
+    }
+
     public function run() : void
     {
         $data = [

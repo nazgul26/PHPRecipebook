@@ -1,11 +1,16 @@
 <?php
-use Migrations\AbstractSeed;
+use App\Seed\StarterDataSeed;
 
 /**
  * BaseTypes seed.
  */
-class BaseTypesSeed extends AbstractSeed
+class BaseTypesSeed extends StarterDataSeed
 {
+    protected function tableName(): string
+    {
+        return 'base_types';
+    }
+
     /**
      * Run Method.
      *

@@ -88,6 +88,19 @@ jobs:
           cp config/app_local.example.php config/app_local.php
           vendor/bin/phpunit
 
+      - name: Set up a new install, then run the setup again
+        env:
+          DATABASE_URL: mysql://root:root@127.0.0.1:3306/recipebook_new?encoding=utf8mb4
+          MYSQL_PWD: root
+        run: |
+          mysql -h 127.0.0.1 -u root -e 'CREATE DATABASE recipebook_new'
+          bin/deploy.sh
+          bin/deploy.sh
+          counts=$(mysql -h 127.0.0.1 -u root -N -B recipebook_new -e \
+            'SELECT (SELECT COUNT(*) FROM users), (SELECT COUNT(*) FROM courses), (SELECT COUNT(*) FROM units)')
+          echo "users, courses, units: $counts"
+          test "$counts" = "$(printf '1\t8\t28')"
+
   production-install:
     name: Production install
     runs-on: ubuntu-24.04
