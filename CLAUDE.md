@@ -24,7 +24,8 @@ Known tooling problems:
 - `composer cs-check` reports about 2,000 existing violations. Lint only the files you changed; do not
   mass-fix.
 - `composer stan` needs phpstan, which is not installed.
-- `AuthorizationTest` covers permissions and login, `MealPlansControllerTest` saving a meal. There is little coverage of other app features.
+- `AuthorizationTest` covers permissions and login, `MealPlansControllerTest` saving a meal,
+  `ShoppingListsControllerTest` creating the default shopping list. There is little coverage of other app features.
 - **Tests delete data.** `tests/bootstrap.php` refuses to run unless the app's connection is aliased to
   `test`; never remove that check. Run them on SQLite, with a database file outside the project:
   `DATABASE_TEST_URL=sqlite:////tmp/recipebook_test.sqlite vendor/bin/phpunit`
@@ -129,8 +130,6 @@ rules (`ownsOrEdits`, `OwnedByUserTrait`). New actions that take a record id mus
 
 ## Current work and known issues
 Remove items when fixed. Found by reading the code unless marked verified.
-- [ ] `ShoppingListsTable::getList` never creates a missing default list (`isset` on a query is always
-      true), so users without one get errors.
 - [ ] `combineIngredients` divides by `serving_size`, which can be empty.
 - [ ] Ingredients without a store section never show up when shopping, and in-store the same happens to
       sections missing from the store's layout (`LocationsTable::orderShoppingListBy...`).

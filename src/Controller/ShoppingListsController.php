@@ -66,6 +66,10 @@ class ShoppingListsController extends AppController
         } else {
             $userId = $this->Authentication->getIdentity()?->get('id');
             $shoppingList = $this->ShoppingLists->getList($userId, $id, $this->isEditor);
+            // Editors pass isAuthorized() for any list, but can only open their own
+            if ($shoppingList === null) {
+                throw new NotFoundException(__('Invalid shopping list'));
+            }
         }
         $units = $this->fetchTable('Units')->find('list');
         $this->set(compact('units', 'shoppingList'));
