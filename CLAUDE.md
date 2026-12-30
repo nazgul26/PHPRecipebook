@@ -129,8 +129,6 @@ rules (`ownsOrEdits`, `OwnedByUserTrait`). New actions that take a record id mus
 
 ## Current work and known issues
 Remove items when fixed. Found by reading the code unless marked verified.
-- [ ] Many controllers throw `NotFoundException` and similar without importing them (verified), so
-      users get a 500 instead of a 404.
 - [ ] `ShoppingListsTable::combineIngredient` drops a repeated ingredient when its unit differs.
 - [ ] `ShoppingListsTable::getList` never creates a missing default list (`isset` on a query is always
       true), so users without one get errors.

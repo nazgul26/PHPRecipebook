@@ -5,6 +5,7 @@ namespace App\Controller;
 
 use App\Controller\AppController;
 use Cake\Event\EventInterface;
+use Cake\Http\Exception\NotFoundException;
 use Cake\View\JsonView;
 
 class IngredientsController extends AppController
@@ -47,7 +48,7 @@ class IngredientsController extends AppController
     public function edit($id = null)
     {
         if ($id != null && !$this->Ingredients->exists(['id' => $id])) {
-            throw new NotFoundException(__('Invalid ingredient type'));
+            throw new NotFoundException(__('Invalid ingredient'));
         }
 
         if ($id == null) {

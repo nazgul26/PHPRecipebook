@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Controller\AppController;
+use Cake\Http\Exception\NotFoundException;
 
 class LocationsController extends AppController
 {
@@ -22,7 +23,7 @@ class LocationsController extends AppController
     public function edit($id = null)
     {
         if ($id != null && !$this->Locations->exists(['id' => $id])) {
-            throw new NotFoundException(__('Invalid base type'));
+            throw new NotFoundException(__('Invalid location'));
         }
 
         if ($id == null) {

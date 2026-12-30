@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Controller\AppController;
+use Cake\Http\Exception\NotFoundException;
 
 class SourcesController extends AppController
 {
@@ -30,7 +31,7 @@ class SourcesController extends AppController
     public function edit($id = null)
     {
         if ($id != null && !$this->Sources->exists(['id' => $id])) {
-            throw new NotFoundException(__('Invalid price range'));
+            throw new NotFoundException(__('Invalid source'));
         }
 
         if ($id == null) {

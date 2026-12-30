@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Controller\AppController;
+use Cake\Http\Exception\NotFoundException;
 
 class EthnicitiesController extends AppController
 {
@@ -18,7 +19,7 @@ class EthnicitiesController extends AppController
     public function edit($id = null)
     {
         if ($id != null && !$this->Ethnicities->exists(['id' => $id])) {
-            throw new NotFoundException(__('Invalid ethnicity type'));
+            throw new NotFoundException(__('Invalid ethnicity'));
         }
 
         if ($id == null) {
