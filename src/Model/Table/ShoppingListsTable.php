@@ -193,7 +193,8 @@ class ShoppingListsTable extends Table
     }
     
     /*
-     * Combines a list of ingredients based on type and converted if possible
+     * Adds up the quantities per ingredient and unit. Units are not converted: an ingredient
+     * used in two units gets two lines.
      * 
      * @list - Shopping list data provided by 'getAllIngredients'
      */
@@ -237,29 +238,30 @@ class ShoppingListsTable extends Table
     
     private function combineIngredient($list, $ingredient, $scaling) {
         $id = $ingredient->ingredient->id;
-        $unitId = $ingredient->unit->id;
+        $unitId = $ingredient->unit?->id;
         $quantity = $ingredient->quantity;
         $name = $ingredient->ingredient->name;
         $locationId = $ingredient->ingredient->location_id;
-        $unitName = $ingredient->unit->name;
+        $unitName = $ingredient->unit?->name;
 
-        if (isset($list[$id])) {
-            foreach ($list[$id] as $item) {
-                if ($item->unitId == $unitId) {
-                    $item->quantity += $quantity * $scaling;
-                }
+        foreach ($list[$id] ?? [] as $item) {
+            if ($item->unitId === $unitId) {
+                $item->quantity += $quantity * $scaling;
+
+                return $list;
             }
-        } else {
-            $item = new ListItem();
-            $item->id = $id;
-            $item->name = $name;
-            $item->unitId = $unitId;
-            $item->quantity = $quantity * $scaling;
-            $item->unitName = $unitName;
-            $item->locationId = $locationId;
-            $item->removed = false;
-            $list[$id] = array(clone $item);
         }
+
+        $item = new ListItem();
+        $item->id = $id;
+        $item->name = $name;
+        $item->unitId = $unitId;
+        $item->quantity = $quantity * $scaling;
+        $item->unitName = $unitName;
+        $item->locationId = $locationId;
+        $item->removed = false;
+        $list[$id][] = $item;
+
         return $list;
     }
 }

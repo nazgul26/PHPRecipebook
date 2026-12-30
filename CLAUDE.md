@@ -129,10 +129,11 @@ rules (`ownsOrEdits`, `OwnedByUserTrait`). New actions that take a record id mus
 
 ## Current work and known issues
 Remove items when fixed. Found by reading the code unless marked verified.
-- [ ] `ShoppingListsTable::combineIngredient` drops a repeated ingredient when its unit differs.
 - [ ] `ShoppingListsTable::getList` never creates a missing default list (`isset` on a query is always
       true), so users without one get errors.
 - [ ] `combineIngredients` divides by `serving_size`, which can be empty.
+- [ ] Ingredients without a store section never show up when shopping, and in-store the same happens to
+      sections missing from the store's layout (`LocationsTable::orderShoppingListBy...`).
 - [ ] Recipe import and export are not built. Their links led to missing pages and were removed.
       `MealMasterComponent` (parser for MealMaster files) is unused and could be a start for import.
 - [ ] Low priority: `locked` is only checked at login, so a locked user stays logged in until their session

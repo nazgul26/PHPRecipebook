@@ -27,7 +27,7 @@ class AuthorizationTest extends TestCase
     private const TABLES = [
         'Users', 'Recipes', 'Ingredients', 'IngredientMappings', 'Units', 'Courses', 'Sources', 'Tags',
         'Restaurants', 'Reviews', 'MealPlans', 'MealNames', 'ShoppingLists', 'ShoppingListIngredients', 'ShoppingListRecipes',
-        'RelatedRecipes', 'Attachments', 'BaseTypes', 'PreparationMethods', 'Locations',
+        'RelatedRecipes', 'Attachments', 'BaseTypes', 'PreparationMethods', 'Locations', 'Stores',
     ];
 
     protected function setUp(): void
@@ -563,6 +563,48 @@ class AuthorizationTest extends TestCase
         $this->post('/shopping-lists/delete-recipe/1/2');
         $this->assertRedirect();
         $this->assertFalse($this->fetchTable('ShoppingListRecipes')->exists(['id' => 1]));
+    }
+
+    public function testShoppingListKeepsIngredientsInDifferentUnits(): void
+    {
+        $this->insert('Units', ['id' => 2, 'name' => 'tablespoon', 'abbreviation' => 'T', 'system_type' => 0, 'sort_order' => 2]);
+        $this->insert('Locations', ['id' => 1, 'name' => 'Spices']);
+        $this->insert('Stores', ['id' => 1, 'name' => 'Corner shop', 'layout' => '1']);
+        $this->insert('Ingredients', ['id' => 2, 'user_id' => self::OWNER, 'name' => 'Pepper', 'unit_id' => 1,
+            'solid' => true, 'system_type' => 'usa']);
+        $this->fetchTable('Ingredients')->updateAll(['location_id' => 1], ['id IN' => [1, 2]]);
+        $mapping = ['recipe_id' => 1, 'optional' => false, 'qualifier' => '', 'note' => ''];
+        $this->insert('IngredientMappings', $mapping + ['id' => 2, 'ingredient_id' => 1, 'quantity' => 3, 'unit_id' => 2,
+            'sort_order' => 1]);
+        $this->insert('IngredientMappings', $mapping + ['id' => 3, 'ingredient_id' => 2, 'quantity' => 5, 'unit_id' => 1,
+            'sort_order' => 2]);
+        $this->insert('ShoppingListRecipes', ['id' => 1, 'shopping_list_id' => 1, 'recipe_id' => 1, 'servings' => 2,
+            'user_id' => self::OWNER]);
+        $this->loginAs(self::OWNER);
+
+        // Salt: 1 cup on the list, 1 cup and 3 tablespoons in Soup
+        $this->get('/shopping-lists/select/1');
+        $this->assertResponseOk();
+        $lines = $keys = [];
+        foreach ($this->viewVariable('list') as $i => $items) {
+            foreach ($items as $j => $item) {
+                $lines["$item->name $item->unitName"] = (float)$item->quantity;
+                $keys["$item->name $item->unitName"] = "$i-$j";
+            }
+        }
+        $this->assertEquals(['Salt cup' => 2.0, 'Salt tablespoon' => 3.0, 'Pepper cup' => 5.0], $lines);
+        $this->assertSame(1, substr_count((string)$this->_response->getBody(), 'class="storeLocation"'));
+
+        $this->post('/shopping-lists/instore/1', ['remove' => [$keys['Salt tablespoon']]]);
+        $this->assertResponseOk();
+        $this->assertResponseContains('<td>cup</td>');
+        $this->assertResponseContains('Salt');
+        $this->assertResponseNotContains('tablespoon');
+        $this->assertSame(1, substr_count((string)$this->_response->getBody(), 'class="storeLocation"'));
+
+        $this->post('/shopping-lists/instore/1');
+        $this->assertResponseContains('<td>tablespoon</td>');
+        $this->assertSame(1, substr_count((string)$this->_response->getBody(), 'class="storeLocation"'));
     }
 
     public function testRecipeThatBecamePrivateIsAPlaceholderInMealPlan(): void
