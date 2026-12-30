@@ -99,8 +99,7 @@ class ShoppingListsTable extends Table
             return $result->id;
         }
 
-        $list = $this->getList($userId);
-        return $list ? $list->id : null;
+        return $this->getList($userId)->id;
     }
     
     public function getList($userId, $listId = null, bool $isEditor = false) {
@@ -126,28 +125,22 @@ class ShoppingListsTable extends Table
             ];
         }
 
-        $defaultList = $this->find()
+        $list = $this->find()
             ->contain($containOptions)
             ->where($conditions)
-            ->limit(1);
+            ->first();
 
-        if (!isset($defaultList)) {
-            $newData = array(
-                'id' => NULL,
-                'name' => __('DEFAULT'),
-                'user_id' => $userId
-            );
-
-            if ($this->save($newData)) {
-                $defaultList = $this->find()
-                    ->contain($containOptions)
-                    ->where($conditions)
-                    ->limit(1);
-            }
+        // Only the default list is created when missing, never one asked for by id
+        if ($list === null && $listId == null) {
+            $list = $this->newEmptyEntity();
+            $list->name = __('DEFAULT');
+            $list->user_id = $userId;
+            $this->saveOrFail($list);
+            $list->shopping_list_recipes = [];
+            $list->shopping_list_ingredients = [];
         }
 
-        // TODO: did not return new ID when call from GetDefaultListId
-        return $defaultList->first();
+        return $list;
     }
     
     public function isOwnedBy($listId, $user) {
