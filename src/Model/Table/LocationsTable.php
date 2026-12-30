@@ -83,7 +83,9 @@ class LocationsTable extends Table
         foreach ($locations as $location) {
             foreach ($list as $item) {
                 if ($item[0]->locationId == $location->id) {
-                    $item[0]->locationName = $location->name;
+                    foreach ($item as $line) {
+                        $line->locationName = $location->name;
+                    }
                     $sortedList[] = $item;
                 }
             }
@@ -98,7 +100,9 @@ class LocationsTable extends Table
             if (isset($location)) {
                 foreach ($list as $item) {
                     if ($item[0]->locationId == $location->id) {
-                        $item[0]->locationName = $location->name;
+                        foreach ($item as $line) {
+                            $line->locationName = $location->name;
+                        }
                         $sortedList[] = $item;
                     }
                 }
