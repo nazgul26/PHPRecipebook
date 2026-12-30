@@ -138,13 +138,13 @@ class Application extends BaseApplication implements AuthenticationServiceProvid
                 'username' => 'username',
                 'password' => 'password',
             ],
-            'loginUrl' => Router::url('/users/login'),
+            // Not Router::url(): the plugin adds the subfolder itself, and twice would block every login
+            'loginUrl' => '/users/login',
             'identifier' => [
-                'Authentication.Password' => [
-                    'fields' => [
-                        'username' => 'username',
-                        'password' => 'password',
-                    ],
+                'className' => 'Authentication.Password',
+                'fields' => [
+                    'username' => 'username',
+                    'password' => 'password',
                 ],
             ],
         ]);
@@ -157,10 +157,9 @@ class Application extends BaseApplication implements AuthenticationServiceProvid
             // Not the default `Auth`: sessions from older versions hold a whole user there
             'sessionKey' => 'AuthUserId',
             'identifier' => [
-                'Authentication.Token' => [
-                    'tokenField' => 'id',
-                    'dataField' => 'key',
-                ],
+                'className' => 'Authentication.Token',
+                'tokenField' => 'id',
+                'dataField' => 'key',
             ],
         ]);
 
