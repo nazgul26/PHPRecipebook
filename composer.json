@@ -6,7 +6,7 @@
     "license": "GPL-3.0-only",
     "require": {
         "php": ">=8.4.1",
-        "cakephp/authentication": "^3.0",
+        "cakephp/authentication": "^4.2",
         "cakephp/authorization": "^3.0",
         "cakephp/cakephp": "^5.4",
         "cakephp/migrations": "^5.0",

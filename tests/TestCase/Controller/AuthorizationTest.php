@@ -355,9 +355,9 @@ class AuthorizationTest extends TestCase
         $this->assertSame(3, $this->fetchTable('MealPlans')->find()->where(['user_id' => self::OWNER])->count());
     }
 
-    private function login(string $username, string $password): void
+    private function login(string $username, string $password, string $url = '/users/login'): void
     {
-        $this->post('/users/login', ['username' => $username, 'password' => $password]);
+        $this->post($url, ['username' => $username, 'password' => $password]);
         // Carry the login over to the next request, as a browser does
         $this->session(['AuthUserId' => $_SESSION['AuthUserId'] ?? null]);
     }
@@ -384,6 +384,31 @@ class AuthorizationTest extends TestCase
         $this->post('/recipes/edit/1', ['name' => 'Hijacked', 'private' => '0']);
         $this->assertResponseCode(403);
         $this->assertSame('Soup', $this->row('Recipes')->name);
+    }
+
+    public function testLoginWorksInSubfolderInstall(): void
+    {
+        $users = $this->fetchTable('Users');
+        $user = $users->get(self::OWNER);
+        $user->password = 'secret';
+        $users->saveOrFail($user);
+
+        // Request URLs below get this prefix from the test framework
+        Configure::write('App.base', '/cookbook');
+        $this->get('/meal-plans');
+        $this->assertRedirectContains('/cookbook/users/login?redirect=');
+        $this->assertStringNotContainsString('/cookbook/cookbook', $this->_response->getHeaderLine('Location'));
+
+        $this->login('user' . self::OWNER, 'wrong');
+        $this->assertNull($this->currentUserId());
+
+        $this->login('user' . self::OWNER, 'secret', '/users/login?redirect=%2Fmeal-plans');
+        $this->assertRedirectContains('/cookbook/meal-plans');
+        $this->assertStringNotContainsString('/cookbook/cookbook', $this->_response->getHeaderLine('Location'));
+        $this->assertSame(self::OWNER, $this->currentUserId());
+
+        $this->get('/meal-plans');
+        $this->assertResponseOk();
     }
 
     public function testWrongPasswordIsRejectedWhileLoggedIn(): void
