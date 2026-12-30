@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Controller\AppController;
+use Cake\Http\Exception\NotFoundException;
 
 class PreparationMethodsController extends AppController
 {
@@ -20,7 +21,7 @@ class PreparationMethodsController extends AppController
     public function edit($id = null)
     {
         if ($id != null && !$this->PreparationMethods->exists(['id' => $id])) {
-            throw new NotFoundException(__('Invalid base type'));
+            throw new NotFoundException(__('Invalid preparation method'));
         }
 
         if ($id == null) {

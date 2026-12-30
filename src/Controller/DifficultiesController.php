@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Controller\AppController;
+use Cake\Http\Exception\NotFoundException;
 
 class DifficultiesController extends AppController
 {
@@ -18,7 +19,7 @@ class DifficultiesController extends AppController
     public function edit($id = null)
     {
         if ($id != null && !$this->Difficulties->exists(['id' => $id])) {
-            throw new NotFoundException(__('Invalid base type'));
+            throw new NotFoundException(__('Invalid difficulty'));
         }
 
         if ($id == null) {

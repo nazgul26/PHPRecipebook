@@ -183,6 +183,36 @@ class AuthorizationTest extends TestCase
         $this->assertResponseOk();
     }
 
+    public static function missingRecords(): array
+    {
+        return [
+            ['/base-types/edit/999', 'Invalid base type'],
+            ['/courses/edit/999', 'Invalid course'],
+            ['/difficulties/edit/999', 'Invalid difficulty'],
+            ['/ethnicities/edit/999', 'Invalid ethnicity'],
+            ['/ingredients/edit/999', 'Invalid ingredient'],
+            ['/locations/edit/999', 'Invalid location'],
+            ['/preparation-methods/edit/999', 'Invalid preparation method'],
+            ['/preparation-times/edit/999', 'Invalid preparation time'],
+            ['/price-ranges/edit/999', 'Invalid price range'],
+            ['/sources/edit/999', 'Invalid source'],
+            ['/stores/edit/999', 'Invalid store'],
+            ['/tags/edit/999', 'Invalid tag'],
+            ['/units/edit/999', 'Invalid unit'],
+        ];
+    }
+
+    #[DataProvider('missingRecords')]
+    public function testMissingRecordIsNotFound(string $url, string $message): void
+    {
+        // Show the page that users get, not the developer error page
+        Configure::write('debug', false);
+        $this->loginAs(self::ADMIN);
+        $this->get($url);
+        $this->assertResponseCode(404);
+        $this->assertResponseContains("<h2>$message</h2>");
+    }
+
     public function testVisitors(): void
     {
         $this->get('/recipes/view/1');

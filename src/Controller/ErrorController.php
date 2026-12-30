@@ -32,7 +32,7 @@ class ErrorController extends AppController
      */
     public function initialize(): void
     {
-        $this->loadComponent('RequestHandler');
+        // Skips AppController::initialize(), so error pages do not require a login
     }
 
     /**
