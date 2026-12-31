@@ -1247,6 +1247,10 @@ msgstr "Ingredientes importados que não correspondem exatamente nomes de ingred
 msgid "Location In Store"
 msgstr "Localização In Store"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "Sem seção da loja"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "Tipo de medição"

@@ -1247,6 +1247,10 @@ msgstr "Importerte råvarer som ikke akkurat passer eksisterende ingrediens navn
 msgid "Location In Store"
 msgstr "Beliggenhet i butikken"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "Ingen butikkavdeling"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "Måling Type"

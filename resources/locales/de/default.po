@@ -1168,6 +1168,10 @@ msgstr "Sollte ein Rezept auf Zutaten verweisen die nicht exisitieren, werden di
 msgid "Location In Store"
 msgstr "Ort im Laden"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "Ohne Abteilung"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "Einheit"

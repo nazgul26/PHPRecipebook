@@ -1247,6 +1247,10 @@ msgstr "Tam varolan madde adları eşleşmiyor İthal malzemeler yeni bileşenle
 msgid "Location In Store"
 msgstr "Mağaza Konum"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "Reyon belirtilmemiş"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "Ölçüm Tipi"

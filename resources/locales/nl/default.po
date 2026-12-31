@@ -1247,6 +1247,10 @@ msgstr "Geïmporteerde ingrediënten die niet exact overeen met de bestaande ben
 msgid "Location In Store"
 msgstr "Locatie In Store"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "Geen winkelafdeling"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "Meting Type"

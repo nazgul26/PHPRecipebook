@@ -571,9 +571,6 @@ class AuthorizationTest extends TestCase
         $this->assertResponseContains('Soup');
         $this->assertResponseNotContains('Stew');
 
-        // The list only shows ingredients that have a store section
-        $this->insert('Locations', ['id' => 1, 'name' => 'Spices']);
-        $this->fetchTable('Ingredients')->updateAll(['location_id' => 1], ['id' => 1]);
         // 1 of its own + 1 from Soup, without the 40 from Stew
         $this->get('/shopping-lists/select/1');
         $this->assertResponseOk();

@@ -131,8 +131,9 @@ rules (`ownsOrEdits`, `OwnedByUserTrait`). New actions that take a record id mus
 ## Current work and known issues
 Remove items when fixed. Found by reading the code unless marked verified.
 - [ ] `combineIngredients` divides by `serving_size`, which can be empty.
-- [ ] Ingredients without a store section never show up when shopping, and in-store the same happens to
-      sections missing from the store's layout (`LocationsTable::orderShoppingListBy...`).
+- [ ] `ShoppingListsController::instore` fails when there are no stores (`$storesTable->get(null)`).
+- [ ] `templates/ShoppingLists/select.php` and `instore.php` print ingredient, unit and section names without
+      `h()`, and `instore.php` also the posted `remove` values.
 - [ ] Recipe import and export are not built. Their links led to missing pages and were removed.
       `MealMasterComponent` (parser for MealMaster files) is unused and could be a start for import.
 - [ ] Low priority: `locked` is only checked at login, so a locked user stays logged in until their session
@@ -148,4 +149,10 @@ Remove items when fixed. Found by reading the code unless marked verified.
       table (`CoursesController.php:21`, verified) and fails instead of giving a 404.
 - [ ] Low priority: `MealPlansTable.php:94` (`$realDate`) and `ShoppingListsController.php:77` (`$recursive`)
       create dynamic properties, which PHP has deprecated (verified in the test output).
+- [ ] Fix translations (`resources/locales`):
+      - The language in the user profile is saved but never applied: nothing calls `I18n::setLocale`, so only
+        `APP_DEFAULT_LOCALE` counts. Map the codes in `Languages` (`config/bootstrap.php`) to the locale folders.
+      - Rename `sp` to `es` and `jp` to `ja`; CakePHP does not find them for locales such as `es_ES`.
+      - `et` (Estonian) holds Spanish text, apart from "No store section". Translate it or remove it.
+      - `de` also has `.mo` files, which load before the `.po` files: update both, or delete the `.mo` files.
 - [ ] Add tests for recipes, meal plans and shopping lists; set up phpstan.

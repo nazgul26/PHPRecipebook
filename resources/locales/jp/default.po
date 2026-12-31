@@ -1247,6 +1247,10 @@ msgstr "正確に既存の成分名と一致しないインポートされた成
 msgid "Location In Store"
 msgstr "ストア内の場所"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "売り場の指定なし"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "測定タイプ"

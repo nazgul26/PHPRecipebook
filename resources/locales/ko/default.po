@@ -1247,6 +1247,10 @@ msgstr "정확하게 기존의 성분 이름과 일치하지 않는 수입 성�
 msgid "Location In Store"
 msgstr "저장 위치"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "매장 코너 미지정"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "측정 유형"

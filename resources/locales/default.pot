@@ -1251,6 +1251,10 @@ msgstr ""
 msgid "Location In Store"
 msgstr ""
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr ""
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr ""
