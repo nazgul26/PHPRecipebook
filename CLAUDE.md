@@ -29,6 +29,7 @@ Known tooling problems:
 - **Tests delete data.** `tests/bootstrap.php` refuses to run unless the app's connection is aliased to
   `test`; never remove that check. Run them on SQLite, with a database file outside the project:
   `DATABASE_TEST_URL=sqlite:////tmp/recipebook_test.sqlite vendor/bin/phpunit`
+  GitHub also uses `DEBUG=true` (error pages then print request data) and MySQL (which enforces column lengths).
 - GitHub runs the tests on every pull request and on `master` (`.github/workflows/ci.yml`): PHP 8.4 and 8.5
   on SQLite, PHP 8.4 on MySQL, plus a `--no-dev` install. It does not check code style.
 - Publishing a GitHub release runs `.github/workflows/release.yml`: it builds the `.tgz` (committed files plus
@@ -142,6 +143,8 @@ Remove items when fixed. Found by reading the code unless marked verified.
       so the wrong one is saved. `templates/MealPlans/edit.php` shows the fix (clear the id on `input`).
 - [ ] Meal dialog: `scaleServingsByDays` never runs, because `MealPlanDays` and `MealPlanServings` are not the
       real field ids (verified). Decide whether servings should be split over the days before enabling it.
+- [ ] An invalid date in the URL, such as `/meal-plans/index/abc`, gives a 500. `MealPlansController::index` has
+      already stored it in the session by then, so the meal planner keeps failing without a date in the URL.
 - [ ] Repeated meal days are saved one by one, so a conflict on a later day keeps the earlier ones.
 - [ ] Low priority: a URL with an oddly capitalized controller, such as `/COURSES/edit/1`, does not find its
       table (`CoursesController.php:21`, verified) and fails instead of giving a 404.

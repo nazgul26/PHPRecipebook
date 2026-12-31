@@ -767,7 +767,7 @@ class AuthorizationTest extends TestCase
     }
 
     /**
-     * @param array<string> $names Values stored with `"><i>` in front
+     * @param array<string> $names Values stored with `><i>` in front
      */
     #[DataProvider('pagesWithUserText')]
     public function testUserTextIsEscaped(string $url, array $names, int $user = self::OWNER): void
@@ -784,7 +784,7 @@ class AuthorizationTest extends TestCase
         }
         $changes = [
             'Users' => ['name' => $evil('user')],
-            'Units' => ['abbreviation' => $evil('unit')],
+            'Units' => ['abbreviation' => '><i>unit'], // the column holds 8 characters
             'Ingredients' => ['name' => $evil('ingredient')],
             'IngredientMappings' => ['qualifier' => $evil('qualifier'), 'note' => $evil('note')],
             'Sources' => ['name' => $evil('source'), 'description' => $evil('description')],
@@ -820,8 +820,11 @@ class AuthorizationTest extends TestCase
     public function testMealPlanDatesAreEscaped(): void
     {
         $this->loginAs(self::OWNER);
-        foreach (['/meal-plans/index/01-01-2030%27%3Ci%3E', '/meal-plans/edit/1/2030-01-01%27%3Ci%3E'] as $url) {
+        // The week view ignores what follows a fourth dash, but keeps it in the date it prints
+        foreach (['/meal-plans/index/01-01-2030-%27%3Ci%3E', '/meal-plans/edit/1/2030-01-01%27%3Ci%3E'] as $url) {
             $this->get($url);
+            $this->assertResponseOk();
+            $this->assertResponseContains("'\\u003Ci\\u003E");
             $this->assertResponseNotContains("'<i>");
         }
     }
