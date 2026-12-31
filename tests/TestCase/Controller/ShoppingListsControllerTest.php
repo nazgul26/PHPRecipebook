@@ -139,6 +139,40 @@ class ShoppingListsControllerTest extends TestCase
         }
     }
 
+    public function testShoppingPagesEscapeNames(): void
+    {
+        $this->prepareSections();
+        $this->insert('Stores', ['id' => 1, 'name' => '<i>store', 'layout' => '1']);
+        $this->fetchTable('Ingredients')->updateAll(['name' => '<i>ingredient'], ['id' => 4]);
+        $this->fetchTable('Units')->updateAll(['name' => '<i>unit'], ['id' => 1]);
+        $this->fetchTable('Locations')->updateAll(['name' => '<i>section'], ['id' => 1]);
+        $this->fetchTable('ShoppingListIngredients')->updateAll(['qualifier' => '"><i>qualifier'], ['id' => 4]);
+
+        $this->get('/shopping-lists');
+        $this->assertEscaped(['ingredient', 'unit', 'qualifier']);
+
+        $this->get('/shopping-lists/select/1');
+        $this->assertEscaped(['ingredient', 'unit', 'section']);
+
+        $this->post('/shopping-lists/instore/1', ['remove' => ['0-0-"><i>remove']]);
+        $this->assertEscaped(['unit', 'store', 'remove']);
+
+        $this->post('/shopping-lists/instore/1');
+        $this->assertEscaped(['ingredient', 'unit', 'section', 'store']);
+    }
+
+    /**
+     * @param array<string> $names Values stored or posted with `<i>` in front
+     */
+    private function assertEscaped(array $names): void
+    {
+        $this->assertResponseOk();
+        foreach ($names as $name) {
+            $this->assertResponseContains("&lt;i&gt;$name");
+            $this->assertResponseNotContains("<i>$name");
+        }
+    }
+
     /**
      * A list with one ingredient in each of two sections, one without a section and one whose section was deleted.
      */

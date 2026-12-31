@@ -132,8 +132,6 @@ rules (`ownsOrEdits`, `OwnedByUserTrait`). New actions that take a record id mus
 Remove items when fixed. Found by reading the code unless marked verified.
 - [ ] `combineIngredients` divides by `serving_size`, which can be empty.
 - [ ] `ShoppingListsController::instore` fails when there are no stores (`$storesTable->get(null)`).
-- [ ] `templates/ShoppingLists/select.php` and `instore.php` print ingredient, unit and section names without
-      `h()`, and `instore.php` also the posted `remove` values.
 - [ ] Recipe import and export are not built. Their links led to missing pages and were removed.
       `MealMasterComponent` (parser for MealMaster files) is unused and could be a start for import.
 - [ ] Low priority: `locked` is only checked at login, so a locked user stays logged in until their session

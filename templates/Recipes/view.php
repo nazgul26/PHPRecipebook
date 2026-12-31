@@ -102,7 +102,7 @@ if (isset($recipe->reviews)) {
                 <dt><?= __('Serving Size') ?></dt>
                 <dd>
                     <div class="d-flex align-items-center gap-2">
-                        <input type="text" id="viewServings" class="form-control form-control-sm" style="width: 4rem;" value="<?= $servings ?>"/>
+                        <input type="text" id="viewServings" class="form-control form-control-sm" style="width: 4rem;" value="<?= h($servings) ?>"/>
                         <a id="doubleRefresh" title="<?= __('Double it') ?>" href="#" class="btn btn-sm btn-outline-primary">x 2</a>
                         <a id="viewRefresh" href="#" class="btn btn-sm btn-primary"><?= __('Refresh') ?></a>
                     </div>
@@ -116,9 +116,9 @@ if (isset($recipe->reviews)) {
                 <dt><?= __('Source') ?></dt>
                 <dd>
                     <?php if (isset($recipe->source)) { ?>
-                        <a href="#" id="qtipSource" class="text-decoration-underline"><?= $recipe->source->name ?></a>
+                        <a href="#" id="qtipSource" class="text-decoration-underline"><?= h($recipe->source->name) ?></a>
                         <div id="qtipSourceData" class="d-none">
-                            <?= $recipe->source->description ?>
+                            <?= h($recipe->source->description) ?>
                         </div>
                     <?php } ?>
                     &nbsp;
@@ -137,7 +137,7 @@ if (isset($recipe->reviews)) {
     <div class="mb-3">
         <strong><?= __('Tags') ?></strong>
         <?php foreach ($recipe->tags as $tag): ?>
-            <?= $this->Html->link(h($tag->name),
+            <?= $this->Html->link($tag->name,
                 ['controller' => 'Recipes', 'action' => 'findByTag', $tag->id],
                 ['class' => 'tag-label']) ?>
         <?php endforeach; ?>
@@ -170,11 +170,11 @@ if (isset($recipe->reviews)) {
                     $optional = $recipe->ingredient_mappings[$i]->optional ? __('(optional)') : "";
                 ?>
                 <tr>
-                    <td class="ingredientViewUnit"><?= "$quantity $unit" ?></td>
-                    <td><?= "$qualifier <b>$ingredientName</b> <i>$optional</i> " ?></td>
+                    <td class="ingredientViewUnit"><?= h("$quantity $unit") ?></td>
+                    <td><?= h($qualifier) ?> <b><?= h($ingredientName) ?></b> <i><?= $optional ?></i> </td>
                     <td>
                         <?php if ($note) :?>
-                        <div class="alert alert-info py-1 px-2 mb-0 small" role="alert"><?= "$note" ?></div>
+                        <div class="alert alert-info py-1 px-2 mb-0 small" role="alert"><?= h($note) ?></div>
                         <?php endif;?>
                     </td>
                 </tr>
@@ -191,7 +191,7 @@ if (isset($recipe->reviews)) {
 
             echo "<div id='selectedRecipeImage' class='mb-3'>";
             echo '<img src="' . $baseUrl . 'files/Attachments/attachment/' .
-                        $imagePreview . '" title="' . $imageCaption . '" class="img-fluid rounded" style="max-height: 300px;"/>';
+                        h($imagePreview) . '" title="' . h($imageCaption) . '" class="img-fluid rounded" style="max-height: 300px;"/>';
             echo "</div>";
             echo "<div id='previewImageOptions' class='d-flex flex-wrap gap-2'>";
             if ($imageCount > 1) {
@@ -203,7 +203,8 @@ if (isset($recipe->reviews)) {
 
                     $previewUrl = $baseUrl . 'files/Attachments/attachment/' . $imagePreview;
                     $thumbailUrl = $baseUrl . 'files/Attachments/attachment/' . $imageThumb;
-                    echo '<a href="#" onclick=\'loadImage("' . $previewUrl. '", "'. $imageCaption . '"); return false;\'><img src="' . $thumbailUrl . '" title="' . $imageCaption . '" class="rounded" style="height: 55px;"/></a>';
+                    $onClick = 'loadImage(' . json_encode($previewUrl) . ', ' . json_encode((string)$imageCaption) . '); return false;';
+                    echo '<a href="#" onclick="' . h($onClick) . '"><img src="' . h($thumbailUrl) . '" title="' . h($imageCaption) . '" class="rounded" style="height: 55px;"/></a>';
                 }
             }
             echo "</div>";
@@ -247,11 +248,11 @@ if (isset($recipe->reviews)) {
                             $note = isset($related->recipe->ingredient_mappings[$i]->note) ? $related->recipe->ingredient_mappings[$i]->note : '';
                             ?>
                             <tr>
-                                <td class="ingredientViewUnit"><?= "$quantity $unit" ?></td>
-                                <td><?= "$qualifier <b>$ingredientName</b> <i>$optional</i>" ?></td>
+                                <td class="ingredientViewUnit"><?= h("$quantity $unit") ?></td>
+                                <td><?= h($qualifier) ?> <b><?= h($ingredientName) ?></b> <i><?= $optional ?></i></td>
                                 <td>
                                     <?php if ($note) :?>
-                                    <div class="alert alert-info py-1 px-2 mb-0 small" role="alert"><?= "$note" ?></div>
+                                    <div class="alert alert-info py-1 px-2 mb-0 small" role="alert"><?= h($note) ?></div>
                                     <?php endif;?>
                                 </td>
                             </tr>

@@ -170,8 +170,8 @@ $baseUrl = Router::url('/');
                         <?= $this->Form->hidden('ingredient_mappings.' . $mapIndex . '.note') ?>
                         <?= $this->Form->control('ingredient_mappings.' . $mapIndex . '.quantity', ['label' => false, 'type' => 'fraction']) ?></td>
                     <td><?= $this->Form->control('ingredient_mappings.' . $mapIndex . '.unit_id', ['label' => false]) ?></td>
-                    <td><?= $this->Form->control('ingredient_mappings.' . $mapIndex . '.qualifier', ['label' => false, 'escape' => false]) ?></td>
-                    <td><?= $this->Form->control('ingredient_mappings.' . $mapIndex . '.ingredient.name', ['label' => false, 'escape' => false, 'type' => 'ui-widget', 'autocomplete' => 'off']) ?></td>
+                    <td><?= $this->Form->control('ingredient_mappings.' . $mapIndex . '.qualifier', ['label' => false]) ?></td>
+                    <td><?= $this->Form->control('ingredient_mappings.' . $mapIndex . '.ingredient.name', ['label' => false, 'type' => 'ui-widget', 'autocomplete' => 'off']) ?></td>
                     <td><?= $this->Form->control('ingredient_mappings.' . $mapIndex . '.optional', ['label' => false]) ?></td>
                 </tr>
                 <?php } ?>
@@ -269,7 +269,7 @@ $baseUrl = Router::url('/');
                     $currentSortOrder = __("Unknown");
                     $extraItem = true;
                     $itemId = "";
-                    $nameOptions = ['label' => false, 'escape' => false, 'type' => 'ui-widget'];
+                    $nameOptions = ['label' => false, 'type' => 'ui-widget'];
                     if ($mapIndex < $relatedCount) {
                         // After a save the names come from the posted form instead
                         if ($this->getRequest()->is('get') && !isset($recipe->related_recipes[$mapIndex]->recipe)) {

@@ -36,7 +36,7 @@ $baseUrl = Router::url('/');
         <div class="rateit" data-rateit-value="<?= h($review->rating) ?>" data-rateit-ispreset="true" data-rateit-readonly="true"></div>
         <?php if (isset($review->user->name)) {
             echo __('By') . ' ';
-            echo $review->user->name . ' ';
+            echo h($review->user->name) . ' ';
             echo __('on') . ' ';
             echo $this->Time->nice($review->created);
         } else {

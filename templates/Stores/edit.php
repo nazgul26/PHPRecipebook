@@ -8,7 +8,7 @@
 <?= $this->Form->create($store) ?>
     <?php
             echo $this->Form->hidden('id');
-            echo $this->Form->control('name', array('escape' => false));
+            echo $this->Form->control('name');
             echo $this->Form->control('layout');
     ?>
     <?= $this->Form->submit(__('Submit')) ?>

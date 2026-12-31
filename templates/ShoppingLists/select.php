@@ -54,15 +54,15 @@
     ?>
     <?php if ($locationChanged) :?>
         <tr class="storeLocation">
-            <td colspan="4"><div><?= $locationName ?></div></td>
+            <td colspan="4"><div><?= h($locationName) ?></div></td>
         </tr>
     <?php endif;?>
 
     <tr row-click style="cursor: pointer;">
         <td><input type="checkbox" name="remove[]" value="<?= $i . "-" . $j ?>" list-item/></td>
         <td><?= $this->Fraction->toFraction($item->quantity) ?></td>
-        <td><?= $item->unitName ?></td>
-        <td><strong><?= $item->name ?></strong></td>
+        <td><?= h($item->unitName) ?></td>
+        <td><strong><?= h($item->name) ?></strong></td>
     </tr>
     <?php
         endforeach;

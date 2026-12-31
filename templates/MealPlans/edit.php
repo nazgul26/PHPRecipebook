@@ -6,7 +6,7 @@ $baseUrl = Router::url('/');
     onAppReady(function() {
         // Update modal title
         var modalTitle = document.querySelector('#editMealDialog .modal-title');
-        if (modalTitle) modalTitle.textContent = 'Meal - <?= $mealDate ?>';
+        if (modalTitle) modalTitle.textContent = 'Meal - ' + <?= json_encode($mealDate, JSON_HEX_TAG) ?>;
 
         var recipeInput = document.getElementById('recipeAutocomplete');
         if (recipeInput) {

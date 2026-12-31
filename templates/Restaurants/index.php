@@ -66,10 +66,16 @@
         </td>
         <?php endif;?>
         <td>
-            <?php if (!empty($restaurant->website)) { ?>
-                <a href="<?= $restaurant->website ?>" target="_blank"><?= $restaurant->name ?></a>
+            <?php if (!empty($restaurant->website)) {
+                // Only web links: anything else, such as javascript:, must not end up as the scheme
+                $website = $restaurant->website;
+                if (!preg_match('#^https?://#i', $website)) {
+                    $website = 'http://' . $website;
+                }
+            ?>
+                <a href="<?= h($website) ?>" target="_blank"><?= h($restaurant->name) ?></a>
             <?php } else {?>
-                <?= $restaurant->name ?>
+                <?= h($restaurant->name) ?>
             <?php } ?>
         </td>
         <td><?= h($restaurant->phone) ?>&nbsp;</td>
@@ -81,15 +87,15 @@
                 <?= h($restaurant->country) ?>
             </address>
         </td>
-        <td><?= $restaurant->hours ?>&nbsp;</td>
-        <td><?= $restaurant->name ?></td>
-        <td><?= $restaurant->comments ?>&nbsp;</td>
+        <td><?= h($restaurant->hours) ?>&nbsp;</td>
+        <td><?= h($restaurant->name) ?></td>
+        <td><?= h($restaurant->comments) ?>&nbsp;</td>
         <td>
         <?php
         if ($isAdmin) {
             echo $this->Html->link($restaurant->user->name, array('controller' => 'users', 'action' => 'view', $restaurant->user->id));
         } else {
-            echo $restaurant->user->name;
+            echo h($restaurant->user->name);
         }?>
         </td>
     </tr>
