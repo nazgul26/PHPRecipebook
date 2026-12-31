@@ -6,7 +6,7 @@
             <?php foreach ($courses as $courseKey => $course) {?>
                <li><a href="Recipes/findByCourse/<?php echo $course['id'];?>" class="ajaxLink">
                <?php 
-               echo __($courseKey);
+               echo h(__($courseKey));
                if ($course['count'] > 0) {
                    echo " (" . $course['count'] . ")";
                }
@@ -19,7 +19,7 @@
             <?php foreach ($baseTypes as $baseKey => $base) {?>
                <li><a href="Recipes/findByBase/<?php echo $base['id'];?>" class="ajaxLink">
                <?php 
-               echo __($baseKey);
+               echo h(__($baseKey));
                if ($base['count'] > 0) {
                    echo " (" . $base['count'] . ")";
                }
@@ -32,7 +32,7 @@
             <?php foreach ($prepMethods as $prepKey => $prepMethod) {?>
                <li><a href="Recipes/findByPrepMethod/<?php echo $prepMethod['id'];?>" class="ajaxLink">
                <?php 
-               echo __($prepKey);
+               echo h(__($prepKey));
                if ($prepMethod['count'] > 0) {
                    echo " (" . $prepMethod['count'] . ")";
                }

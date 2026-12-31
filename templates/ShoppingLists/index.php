@@ -183,8 +183,8 @@ $shoppingListId = isset($shoppingList->id) ? $shoppingList->id : "";
                 <?= $this->Form->hidden('shopping_list_ingredients.' . $mapIndex . '.ingredient_id') ?>
                 <?= $this->Form->control('shopping_list_ingredients.' . $mapIndex . '.quantity', array('label' => false, 'type' => 'fraction')) ?></td>
             <td><?= $this->Form->control('shopping_list_ingredients.' . $mapIndex . '.unit_id', array('label' => false)) ?></td>
-            <td><?= $this->Form->control('shopping_list_ingredients.' . $mapIndex . '.qualifier', array('label' => false, 'escape' => false)) ?></td>
-            <td><?= $ingredientName ?></td>
+            <td><?= $this->Form->control('shopping_list_ingredients.' . $mapIndex . '.qualifier', array('label' => false)) ?></td>
+            <td><?= h($ingredientName) ?></td>
         </tr>
         <?php } ?>
         </tbody>

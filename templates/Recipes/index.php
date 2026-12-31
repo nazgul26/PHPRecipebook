@@ -110,7 +110,7 @@
                     if ($isAdmin) {
                         echo $this->Html->link($recipe->user->name, array('controller' => 'users', 'action' => 'edit', $recipe->user->id));
                     } else {
-                        echo $recipe->user->name;
+                        echo h($recipe->user->name);
                     }
                 } ?>
             </td>

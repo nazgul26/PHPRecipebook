@@ -29,7 +29,7 @@ $currentRating = isset($review->rating) ? $review->rating : 0;
 <?= $this->Flash->render() ?>
 
 <h2>
-  <?= __('Review: ') . " " . $recipe->name ?>
+  <?= __('Review: ') . " " . h($recipe->name) ?>
 </h2>
 
 <div class="reviews form">

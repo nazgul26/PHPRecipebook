@@ -24,12 +24,12 @@
 <?= $this->Form->create(null, ['id' => 'ShoppingListInstoreForm']) ?>
 <input type="hidden" name="done" id="done" value="0" />
 <div id="selectStore">
-    <?= $this->Form->control('store_id', array('label'=>'Select Store', 'escape' => false)) ?>
+    <?= $this->Form->control('store_id', array('label'=>'Select Store')) ?>
 </div>
 
 <?php if (isset($removeIds)) :
     foreach ($removeIds as $id) : ?>
-    <input type="hidden" name="remove[]" value="<?= $id ?>" />
+    <input type="hidden" name="remove[]" value="<?= h($id) ?>" />
 <?php endforeach; endif;?>
 
 <table class="table table-hover align-middle" id="instoreShoppingList">
@@ -56,15 +56,15 @@
     ?>
     <?php if ($locationChanged) :?>
         <tr class="storeLocation">
-            <td colspan="4"><div><?= $locationName ?></div></td>
+            <td colspan="4"><div><?= h($locationName) ?></div></td>
         </tr>
     <?php endif;?>
 
     <tr row-click>
         <td><input type="checkbox" list-item/></td>
         <td><?= $this->Fraction->toFraction($item->quantity) ?></td>
-        <td><?= $item->unitName ?></td>
-        <td><strong><?= $item->name ?></strong></td>
+        <td><?= h($item->unitName) ?></td>
+        <td><strong><?= h($item->name) ?></strong></td>
     </tr>
     <?php
         endforeach;

@@ -8,7 +8,7 @@
 
         document.addEventListener("saved.meal", function() {
             closeModal('editMealDialog');
-            ajaxGet('MealPlans/index/<?= $date ?>');
+            ajaxGet('MealPlans/index/' + <?= json_encode($date, JSON_HEX_TAG) ?>);
         });
     });
 </script>

@@ -750,4 +750,82 @@ class AuthorizationTest extends TestCase
         $this->get('/users');
         $this->assertRedirectContains('/users/login');
     }
+
+    public static function pagesWithUserText(): array
+    {
+        return [
+            'recipe' => ['/recipes/view/1', ['source', 'description', 'ingredient', 'qualifier', 'note', 'unit',
+                'caption']],
+            'servings in the URL' => ['/recipes/view/1/2%22%3E%3Ci%3Eservings', ['servings']],
+            'recipe form' => ['/recipes/edit/1', ['ingredient', 'qualifier', 'related', 'caption']],
+            'recipes' => ['/recipes', ['user']],
+            'reviews' => ['/reviews/index/1', ['user']],
+            'review form' => ['/reviews/edit/3', ['related']],
+            'restaurants' => ['/restaurants', ['restaurant', 'website', 'hours', 'comments', 'user']],
+            'store form' => ['/stores/edit/1', ['store'], self::ADMIN],
+        ];
+    }
+
+    /**
+     * @param array<string> $names Values stored with `><i>` in front
+     */
+    #[DataProvider('pagesWithUserText')]
+    public function testUserTextIsEscaped(string $url, array $names, int $user = self::OWNER): void
+    {
+        $evil = fn(string $name): string => "\"'><i>$name";
+        $this->insert('Stores', ['id' => 1, 'name' => $evil('store'), 'layout' => '1']);
+        $this->insert('Recipes', ['id' => 3, 'user_id' => self::OWNER, 'name' => $evil('related'), 'private' => false,
+            'serving_size' => 2, 'system_type' => 'usa']);
+        $this->insert('RelatedRecipes', ['id' => 1, 'parent_id' => 1, 'recipe_id' => 3, 'required' => true,
+            'sort_order' => 0]);
+        foreach ([1, 2] as $id) {
+            $this->insert('Attachments', ['id' => $id, 'recipe_id' => 1, 'name' => $evil('caption'),
+                'attachment' => "$id.jpg"]);
+        }
+        $changes = [
+            'Users' => ['name' => $evil('user')],
+            'Units' => ['abbreviation' => '><i>unit'], // the column holds 8 characters
+            'Ingredients' => ['name' => $evil('ingredient')],
+            'IngredientMappings' => ['qualifier' => $evil('qualifier'), 'note' => $evil('note')],
+            'Sources' => ['name' => $evil('source'), 'description' => $evil('description')],
+            'Restaurants' => ['name' => $evil('restaurant'), 'website' => $evil('website'),
+                'hours' => $evil('hours'), 'comments' => $evil('comments')],
+        ];
+        foreach ($changes as $table => $values) {
+            $this->fetchTable($table)->updateAll($values, ['id' => $table === 'Users' ? self::OWNER : 1]);
+        }
+        $this->fetchTable('Recipes')->updateAll(['source_id' => 1], ['id' => 1]);
+
+        $this->loginAs($user);
+        $this->get($url);
+        $this->assertResponseOk();
+        foreach ($names as $name) {
+            $this->assertResponseContains("&gt;&lt;i&gt;$name");
+            $this->assertResponseNotContains("<i>$name");
+        }
+    }
+
+    public function testRestaurantWebsiteCannotRunScript(): void
+    {
+        $websites = ['javascript:alert(1)' => 'http://javascript:alert(1)', 'www.example.com' => 'http://www.example.com',
+            'https://example.com' => 'https://example.com'];
+        $this->loginAs(self::OWNER);
+        foreach ($websites as $website => $href) {
+            $this->fetchTable('Restaurants')->updateAll(['website' => $website], ['id' => 1]);
+            $this->get('/restaurants');
+            $this->assertResponseContains("<a href=\"$href\"");
+        }
+    }
+
+    public function testMealPlanDatesAreEscaped(): void
+    {
+        $this->loginAs(self::OWNER);
+        // The week view ignores what follows a fourth dash, but keeps it in the date it prints
+        foreach (['/meal-plans/index/01-01-2030-%27%3Ci%3E', '/meal-plans/edit/1/2030-01-01%27%3Ci%3E'] as $url) {
+            $this->get($url);
+            $this->assertResponseOk();
+            $this->assertResponseContains("'\\u003Ci\\u003E");
+            $this->assertResponseNotContains("'<i>");
+        }
+    }
 }
