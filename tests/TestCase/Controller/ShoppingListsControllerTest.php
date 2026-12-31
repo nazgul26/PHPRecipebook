@@ -8,7 +8,7 @@ use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestCase;
 
 /**
- * The default shopping list is created the first time it is needed.
+ * Creating the default shopping list, and listing its ingredients by store section.
  */
 class ShoppingListsControllerTest extends TestCase
 {
@@ -78,6 +78,101 @@ class ShoppingListsControllerTest extends TestCase
         $this->assertSame(1, $this->onlyList()->id);
     }
 
+    public function testSelectShowsIngredientsWithoutSection(): void
+    {
+        $this->prepareSections();
+        $this->get('/shopping-lists/select/1');
+        $this->assertResponseOk();
+        $this->assertSame([
+            ['Milk', 'Dairy'],
+            ['Basil', 'Produce'],
+            ['Candles', 'No store section'],
+            ['Batteries', 'No store section'],
+        ], $this->shownItems());
+        $this->assertSame(3, substr_count((string)$this->_response->getBody(), 'class="storeLocation"'));
+    }
+
+    public function testInstoreShowsSectionsMissingFromLayout(): void
+    {
+        $this->prepareSections();
+        // 99 was deleted, and 2 is listed twice
+        $this->insert('Stores', ['id' => 1, 'name' => 'Corner shop', 'layout' => '2,99,2']);
+        $this->post('/shopping-lists/instore/1');
+        $this->assertResponseOk();
+        $this->assertSame([
+            ['Basil', 'Produce'],
+            ['Milk', 'Dairy'],
+            ['Candles', 'No store section'],
+            ['Batteries', 'No store section'],
+        ], $this->shownItems());
+    }
+
+    public function testInstoreWithoutLayoutShowsEverything(): void
+    {
+        $this->prepareSections();
+        $this->insert('Stores', ['id' => 1, 'name' => 'Corner shop', 'layout' => null]);
+        $this->post('/shopping-lists/instore/1');
+        $this->assertResponseOk();
+        $this->assertSame(['Milk', 'Basil', 'Candles', 'Batteries'], array_column($this->shownItems(), 0));
+    }
+
+    public function testInstoreHidesSelectedIngredientWithoutSection(): void
+    {
+        $this->prepareSections();
+        $this->insert('Stores', ['id' => 1, 'name' => 'Corner shop', 'layout' => '2']);
+        $this->get('/shopping-lists/select/1');
+        $remove = [];
+        foreach ($this->viewVariable('list') as $i => $lines) {
+            foreach ($lines as $j => $line) {
+                if ($line->name === 'Candles') {
+                    $remove[] = "$i-$j";
+                }
+            }
+        }
+        $this->assertCount(1, $remove);
+
+        $this->post('/shopping-lists/instore/1', ['remove' => $remove]);
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('Candles');
+        foreach (['Basil', 'Milk', 'Batteries'] as $name) {
+            $this->assertResponseContains($name);
+        }
+    }
+
+    /**
+     * A list with one ingredient in each of two sections, one without a section and one whose section was deleted.
+     */
+    private function prepareSections(): void
+    {
+        $this->insert('Units', ['id' => 1, 'name' => 'piece', 'abbreviation' => 'pc', 'system_type' => 0,
+            'sort_order' => 1]);
+        $this->insert('Locations', ['id' => 1, 'name' => 'Dairy']);
+        $this->insert('Locations', ['id' => 2, 'name' => 'Produce']);
+        $this->insert('ShoppingLists', ['id' => 1, 'user_id' => self::USER, 'name' => 'DEFAULT']);
+        $ingredients = [1 => ['Candles', null], 2 => ['Batteries', 99], 3 => ['Basil', 2], 4 => ['Milk', 1]];
+        foreach ($ingredients as $id => [$name, $locationId]) {
+            $this->insert('Ingredients', ['id' => $id, 'user_id' => self::USER, 'name' => $name, 'unit_id' => 1,
+                'location_id' => $locationId, 'solid' => true, 'system_type' => 'usa']);
+            $this->insert('ShoppingListIngredients', ['id' => $id, 'shopping_list_id' => 1, 'ingredient_id' => $id,
+                'unit_id' => 1, 'quantity' => 1, 'user_id' => self::USER]);
+        }
+    }
+
+    /**
+     * Name and section of each line, in the order shown.
+     */
+    private function shownItems(): array
+    {
+        $items = [];
+        foreach ($this->viewVariable('list') as $lines) {
+            foreach ($lines as $line) {
+                $items[] = [$line->name, $line->locationName];
+            }
+        }
+
+        return $items;
+    }
+
     private function onlyList(): ShoppingList
     {
         $lists = $this->fetchTable('ShoppingLists')->find()->all()->toList();
@@ -105,7 +200,7 @@ class ShoppingListsControllerTest extends TestCase
     private function clear(): void
     {
         $tables = ['ShoppingListRecipes', 'ShoppingListIngredients', 'ShoppingLists', 'MealPlans', 'Recipes',
-            'MealNames', 'Users'];
+            'MealNames', 'Ingredients', 'Units', 'Locations', 'Stores', 'Users'];
         foreach ($tables as $table) {
             $this->fetchTable($table)->deleteAll([]);
         }

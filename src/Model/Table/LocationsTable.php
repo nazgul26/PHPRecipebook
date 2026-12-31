@@ -77,38 +77,59 @@ class LocationsTable extends Table
         return $rules;
     }
 
-    public function orderShoppingListByLocation($list) {
-        $sortedList = array();
+    /**
+     * Orders the list by section name and sets the section name on every line. Ingredients
+     * without a section, or whose section was deleted, come last.
+     *
+     * @param array $list Lines per ingredient, from ShoppingListsTable::combineIngredients()
+     * @return array
+     */
+    public function orderShoppingListByLocation(array $list): array
+    {
+        $sortedList = [];
         $locations = $this->find()->orderBy(['name' => 'ASC']);
         foreach ($locations as $location) {
-            foreach ($list as $item) {
-                if ($item[0]->locationId == $location->id) {
+            foreach ($list as $key => $item) {
+                if ($item[0]->locationId === $location->id) {
                     foreach ($item as $line) {
                         $line->locationName = $location->name;
                     }
                     $sortedList[] = $item;
+                    unset($list[$key]);
                 }
             }
         }
+        foreach ($list as $item) {
+            foreach ($item as $line) {
+                $line->locationId = null;
+                $line->locationName = __('No store section');
+            }
+            $sortedList[] = $item;
+        }
+
         return $sortedList;
     }
 
-    public function orderShoppingListByStore($list, $locationIds) {
-        $sortedList = array();
+    /**
+     * Orders the list by the walking order of a store. Sections missing from the store's layout
+     * follow in the order they already had.
+     *
+     * @param array $list Result of orderShoppingListByLocation(), which sets the section names
+     * @param array $locationIds Location ids from the store's layout
+     * @return array
+     */
+    public function orderShoppingListByStore(array $list, array $locationIds): array
+    {
+        $sortedList = [];
         foreach ($locationIds as $id) {
-            $location = $this->get($id);
-            if (isset($location)) {
-                foreach ($list as $item) {
-                    if ($item[0]->locationId == $location->id) {
-                        foreach ($item as $line) {
-                            $line->locationName = $location->name;
-                        }
-                        $sortedList[] = $item;
-                    }
+            foreach ($list as $key => $item) {
+                if ($item[0]->locationId === (int)$id) {
+                    $sortedList[] = $item;
+                    unset($list[$key]);
                 }
             }
         }
-        return $sortedList;
-    }
 
+        return array_merge($sortedList, array_values($list));
+    }
 }

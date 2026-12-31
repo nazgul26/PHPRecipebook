@@ -1247,6 +1247,10 @@ msgstr "Importált olyan komponenseket, amelyek nem felelnek meg pontosan a megl
 msgid "Location In Store"
 msgstr "Elhelyezkedés A Store"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "Nincs bolti részleg"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "Mérési típus"

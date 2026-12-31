@@ -1247,6 +1247,10 @@ msgstr "Увезена састојци који не одговара у пот
 msgid "Location In Store"
 msgstr "Локација У продавници"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "Без одељења"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "Мерење Тип"

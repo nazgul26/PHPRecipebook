@@ -223,7 +223,7 @@ class ShoppingListsController extends AppController
 
             // Sort by the currently selected store
             $locationsTable = $this->fetchTable('Locations');
-            $locationIds = explode(",", $store->layout);
+            $locationIds = explode(',', (string)$store->layout);
             $ingredients = $locationsTable->orderShoppingListByStore($ingredients, $locationIds);
 
             $this->set('list', $ingredients);

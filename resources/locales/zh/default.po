@@ -1247,6 +1247,10 @@ msgstr "进口成分不完全匹配现有的成分名称将被创建为新的成
 msgid "Location In Store"
 msgstr "位置在商店"
 
+#: src/Model/Table/LocationsTable.php
+msgid "No store section"
+msgstr "未指定店内区域"
+
 #: View/Ingredients/edit.ctp:31
 msgid "Measurement Type"
 msgstr "测量类型"
